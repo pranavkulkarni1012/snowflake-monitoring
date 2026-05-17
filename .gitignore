@@ -1,0 +1,31 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*~
+
+# Python (if Streamlit/Python is added later)
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.env.*
+
+# Node (if a JS build is added later)
+node_modules/
+dist/
+build/
+
+# Snowflake / SQL output
+*.csv
+*.tsv
+*.parquet
+
+# Secrets
+*.pem
+*.key
+credentials.json
+config.local.*

@@ -1,0 +1,2563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Snowflake Observatory — ACME_PROD</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg-base: #06080f;
+    --bg-primary: #0a0e1a;
+    --bg-surface: #131829;
+    --bg-elevated: #1a2138;
+    --bg-hover: #222b46;
+    --border: rgba(255,255,255,0.06);
+    --border-strong: rgba(255,255,255,0.12);
+    --text-primary: #e8ecf3;
+    --text-secondary: #94a0b8;
+    --text-tertiary: #5b6478;
+    --accent: #29B5E8;
+    --accent-glow: rgba(41,181,232,0.18);
+    --purple: #8B7FF7;
+    --pink: #f471b5;
+    --success: #10b981;
+    --warning: #f59e0b;
+    --danger: #ef4444;
+    --info: #3b82f6;
+    --gradient-1: linear-gradient(135deg, #29B5E8 0%, #8B7FF7 100%);
+    --gradient-2: linear-gradient(135deg, #f471b5 0%, #f59e0b 100%);
+    --gradient-3: linear-gradient(135deg, #10b981 0%, #29B5E8 100%);
+    --gradient-card: linear-gradient(180deg, rgba(255,255,255,0.025) 0%, rgba(255,255,255,0) 100%);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg-base);
+    color: var(--text-primary);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+    background-image:
+      radial-gradient(circle at 0% 0%, rgba(41,181,232,0.08) 0%, transparent 40%),
+      radial-gradient(circle at 100% 0%, rgba(139,127,247,0.08) 0%, transparent 40%);
+    background-attachment: fixed;
+  }
+
+  /* ===== Header ===== */
+  .header {
+    background: rgba(10,14,26,0.85);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 28px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .brand-logo {
+    width: 36px;
+    height: 36px;
+    background: var(--gradient-1);
+    border-radius: 9px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 14px var(--accent-glow);
+  }
+  .brand-logo svg { width: 20px; height: 20px; }
+  .brand-text h1 {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.2px;
+  }
+  .brand-text p {
+    font-size: 11px;
+    color: var(--text-tertiary);
+    font-weight: 500;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+  }
+  .header-meta {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+  .meta-chip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 12px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+  .meta-chip strong { color: var(--text-primary); font-weight: 600; }
+  .meta-chip .dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--success);
+    box-shadow: 0 0 8px var(--success);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+  .btn {
+    padding: 7px 14px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.15s;
+  }
+  .btn:hover { background: var(--bg-hover); border-color: var(--border-strong); }
+  .btn-primary {
+    background: var(--gradient-1);
+    border: none;
+    color: white;
+  }
+  .btn-primary:hover { opacity: 0.92; transform: translateY(-1px); }
+
+  /* ===== Nav Tabs ===== */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    padding: 0 28px;
+    background: rgba(10,14,26,0.85);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    position: sticky;
+    top: 65px;
+    z-index: 99;
+  }
+  .tab {
+    padding: 12px 16px;
+    color: var(--text-secondary);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    transition: all 0.15s;
+  }
+  .tab svg { width: 15px; height: 15px; }
+  .tab:hover { color: var(--text-primary); }
+  .tab.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+  .tab .badge {
+    background: var(--danger);
+    color: white;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 9px;
+    line-height: 1.4;
+  }
+
+  /* ===== Layout ===== */
+  .container { padding: 24px 28px 60px; }
+  .section { display: none; animation: fadeIn 0.25s ease-out; }
+  .section.active { display: block; }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .section-header {
+    margin-bottom: 22px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+  .section-header h2 {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+  }
+  .section-header p {
+    color: var(--text-secondary);
+    font-size: 13px;
+    margin-top: 4px;
+  }
+
+  /* ===== Grid ===== */
+  .grid { display: grid; gap: 18px; }
+  .grid-12 { grid-template-columns: repeat(12, 1fr); }
+  .grid-4 { grid-template-columns: repeat(4, 1fr); }
+  .grid-3 { grid-template-columns: repeat(3, 1fr); }
+  .grid-2 { grid-template-columns: repeat(2, 1fr); }
+  .col-3 { grid-column: span 3; }
+  .col-4 { grid-column: span 4; }
+  .col-5 { grid-column: span 5; }
+  .col-6 { grid-column: span 6; }
+  .col-7 { grid-column: span 7; }
+  .col-8 { grid-column: span 8; }
+  .col-9 { grid-column: span 9; }
+  .col-12 { grid-column: span 12; }
+
+  /* ===== Card ===== */
+  .card {
+    background: var(--bg-surface);
+    background-image: var(--gradient-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+    position: relative;
+    transition: all 0.2s;
+  }
+  .card:hover { border-color: var(--border-strong); }
+  .card-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .card-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .card-title svg { width: 14px; height: 14px; opacity: 0.8; }
+  .card-subtitle {
+    font-size: 12px;
+    color: var(--text-tertiary);
+    font-weight: 400;
+    margin-top: 2px;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  .card-actions {
+    display: flex;
+    gap: 6px;
+  }
+  .card-action {
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    background: transparent;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-tertiary);
+  }
+  .card-action:hover { background: var(--bg-hover); color: var(--text-primary); }
+  .card-action svg { width: 13px; height: 13px; }
+
+  /* ===== KPI Tile ===== */
+  .kpi {
+    background: var(--bg-surface);
+    background-image: var(--gradient-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 18px;
+    position: relative;
+    overflow: hidden;
+  }
+  .kpi-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .kpi-label svg { width: 13px; height: 13px; }
+  .kpi-value {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.8px;
+    line-height: 1.1;
+    font-family: 'Inter', sans-serif;
+  }
+  .kpi-value .unit { font-size: 14px; color: var(--text-secondary); font-weight: 500; margin-left: 4px; }
+  .kpi-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .kpi-trend {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 6px;
+  }
+  .trend-up { background: rgba(239,68,68,0.12); color: var(--danger); }
+  .trend-down { background: rgba(16,185,129,0.12); color: var(--success); }
+  .trend-flat { background: rgba(148,160,184,0.12); color: var(--text-secondary); }
+  .trend-good-up { background: rgba(16,185,129,0.12); color: var(--success); }
+  .kpi-period { font-size: 11px; color: var(--text-tertiary); }
+  .kpi-sparkline {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    width: 80px;
+    height: 36px;
+    opacity: 0.9;
+  }
+
+  /* ===== Severity / Badge ===== */
+  .sev {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px;
+    border-radius: 5px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+  }
+  .sev::before {
+    content: '';
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 6px currentColor;
+  }
+  .sev-p1 { background: rgba(239,68,68,0.15); color: var(--danger); }
+  .sev-p2 { background: rgba(245,158,11,0.15); color: var(--warning); }
+  .sev-p3 { background: rgba(59,130,246,0.15); color: var(--info); }
+  .sev-ok { background: rgba(16,185,129,0.15); color: var(--success); }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-secondary);
+  }
+  .pill.blue { background: rgba(41,181,232,0.1); color: var(--accent); border-color: rgba(41,181,232,0.25); }
+  .pill.purple { background: rgba(139,127,247,0.1); color: var(--purple); border-color: rgba(139,127,247,0.25); }
+  .pill.green { background: rgba(16,185,129,0.1); color: var(--success); border-color: rgba(16,185,129,0.25); }
+  .pill.amber { background: rgba(245,158,11,0.1); color: var(--warning); border-color: rgba(245,158,11,0.25); }
+  .pill.red { background: rgba(239,68,68,0.1); color: var(--danger); border-color: rgba(239,68,68,0.25); }
+
+  /* ===== Chart Wrapper ===== */
+  .chart-wrap { position: relative; width: 100%; height: 220px; }
+  .chart-wrap.h-lg { height: 300px; }
+  .chart-wrap.h-sm { height: 140px; }
+
+  /* ===== Table ===== */
+  .table-wrap { overflow-x: auto; margin: 0 -18px -18px; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+  }
+  table th, table td {
+    padding: 10px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  table th {
+    font-size: 11px;
+    color: var(--text-tertiary);
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    background: rgba(0,0,0,0.15);
+  }
+  table tr:last-child td { border-bottom: none; }
+  table tr:hover td { background: rgba(255,255,255,0.02); }
+  table td .mono { font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: var(--text-secondary); }
+  table td .truncate {
+    display: inline-block;
+    max-width: 380px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: middle;
+  }
+  .num { font-variant-numeric: tabular-nums; font-feature-settings: 'tnum'; }
+  .num-right { text-align: right; }
+  .progress {
+    height: 4px;
+    background: var(--bg-elevated);
+    border-radius: 2px;
+    overflow: hidden;
+    min-width: 60px;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--gradient-1);
+    border-radius: 2px;
+  }
+  .progress-fill.warn { background: var(--warning); }
+  .progress-fill.danger { background: var(--danger); }
+  .progress-fill.success { background: var(--success); }
+
+  /* ===== Alert / List Item ===== */
+  .alert-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 320px;
+    overflow-y: auto;
+  }
+  .alert-item {
+    display: flex;
+    gap: 12px;
+    padding: 11px 12px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-left-width: 3px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .alert-item:hover { background: var(--bg-hover); }
+  .alert-item.p1 { border-left-color: var(--danger); }
+  .alert-item.p2 { border-left-color: var(--warning); }
+  .alert-item.p3 { border-left-color: var(--info); }
+  .alert-icon { width: 18px; height: 18px; margin-top: 1px; flex-shrink: 0; }
+  .alert-body { flex: 1; min-width: 0; }
+  .alert-title { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+  .alert-meta { font-size: 11.5px; color: var(--text-tertiary); display: flex; gap: 10px; }
+
+  /* ===== Recommendation Card ===== */
+  .reco {
+    padding: 13px 14px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+  .reco-icon {
+    width: 34px; height: 34px;
+    border-radius: 8px;
+    background: var(--gradient-1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .reco-icon svg { width: 18px; height: 18px; color: white; }
+  .reco-body { flex: 1; }
+  .reco-title { font-size: 13px; font-weight: 600; margin-bottom: 3px; }
+  .reco-body p { font-size: 12px; color: var(--text-secondary); line-height: 1.5; }
+  .reco-savings {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--success);
+    margin-top: 6px;
+  }
+
+  /* ===== Heatmap ===== */
+  .heatmap { display: grid; gap: 3px; }
+  .heatmap-cell {
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: 3px;
+    background: rgba(41,181,232,0.08);
+  }
+
+  /* ===== Stat Group ===== */
+  .stat-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+  }
+  .stat-row:last-child { border-bottom: none; }
+  .stat-row .label { color: var(--text-secondary); }
+  .stat-row .value { font-weight: 600; }
+
+  /* ===== Bad Query Pattern Cards ===== */
+  .ap-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .ap-card {
+    padding: 11px 12px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .ap-card:hover { transform: translateY(-1px); border-color: var(--border-strong); }
+  .ap-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+  .ap-id { font-size: 10px; font-weight: 700; color: var(--text-tertiary); font-family: 'JetBrains Mono', monospace; }
+  .ap-count { font-size: 18px; font-weight: 700; }
+  .ap-name { font-size: 12px; color: var(--text-secondary); font-weight: 500; }
+  .ap-card.danger { border-color: rgba(239,68,68,0.3); background: rgba(239,68,68,0.04); }
+  .ap-card.warn { border-color: rgba(245,158,11,0.3); background: rgba(245,158,11,0.04); }
+
+  /* ===== Live indicators ===== */
+  .live-dot {
+    display: inline-block;
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--danger);
+    box-shadow: 0 0 10px var(--danger);
+    animation: pulse 1.5s infinite;
+    vertical-align: middle;
+    margin-right: 5px;
+  }
+
+  /* ===== Status grid ===== */
+  .wh-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .wh-tile {
+    padding: 12px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+  .wh-tile-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .wh-tile-name { font-size: 13px; font-weight: 600; }
+  .wh-tile-stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; font-size: 11px; }
+  .wh-tile-stat .lbl { color: var(--text-tertiary); }
+  .wh-tile-stat .val { font-weight: 600; font-size: 13px; }
+
+  /* ===== Treemap ===== */
+  .treemap {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 4px;
+    height: 220px;
+  }
+  .tm-cell {
+    border-radius: 6px;
+    padding: 10px;
+    color: white;
+    font-size: 11px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: all 0.15s;
+    cursor: pointer;
+  }
+  .tm-cell:hover { transform: scale(1.02); }
+  .tm-cell .name { font-weight: 600; }
+  .tm-cell .val { font-size: 16px; font-weight: 700; }
+
+  /* ===== Scrollbar ===== */
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text-tertiary); }
+
+  /* ===== Utilities ===== */
+  .flex { display: flex; }
+  .flex-col { flex-direction: column; }
+  .flex-1 { flex: 1; }
+  .gap-1 { gap: 4px; } .gap-2 { gap: 8px; } .gap-3 { gap: 12px; } .gap-4 { gap: 16px; }
+  .mt-1 { margin-top: 4px; } .mt-2 { margin-top: 8px; } .mt-3 { margin-top: 12px; } .mt-4 { margin-top: 16px; }
+  .mb-1 { margin-bottom: 4px; } .mb-2 { margin-bottom: 8px; } .mb-3 { margin-bottom: 12px; }
+  .text-xs { font-size: 11px; } .text-sm { font-size: 12px; } .text-lg { font-size: 16px; } .text-xl { font-size: 20px; } .text-2xl { font-size: 24px; }
+  .font-mono { font-family: 'JetBrains Mono', monospace; }
+  .text-muted { color: var(--text-secondary); }
+  .text-faint { color: var(--text-tertiary); }
+  .text-success { color: var(--success); }
+  .text-danger { color: var(--danger); }
+  .text-warning { color: var(--warning); }
+  .text-accent { color: var(--accent); }
+  .text-right { text-align: right; }
+  .text-center { text-align: center; }
+  .fw-600 { font-weight: 600; } .fw-700 { font-weight: 700; }
+
+  @media (max-width: 1200px) {
+    .grid-12 { grid-template-columns: repeat(6, 1fr); }
+    .col-3 { grid-column: span 3; }
+    .col-4, .col-5 { grid-column: span 3; }
+    .col-6, .col-7, .col-8, .col-9 { grid-column: span 6; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ HEADER ============ -->
+<header class="header">
+  <div class="brand">
+    <div class="brand-logo">
+      <svg viewBox="0 0 24 24" fill="white" xmlns="http://www.w3.org/2000/svg">
+        <path d="M12 2L13.5 6.5L18 5L17 9.5L21 12L17 14.5L18 19L13.5 17.5L12 22L10.5 17.5L6 19L7 14.5L3 12L7 9.5L6 5L10.5 6.5L12 2Z"/>
+      </svg>
+    </div>
+    <div class="brand-text">
+      <h1>Snowflake Observatory</h1>
+      <p>Strategic Monitoring Platform</p>
+    </div>
+  </div>
+  <div class="header-meta">
+    <div class="meta-chip"><span class="dot"></span> <span>Account <strong>ACME_PROD</strong></span></div>
+    <div class="meta-chip">Enterprise · AWS us-east-1</div>
+    <div class="meta-chip">$3.00 / credit</div>
+    <div class="meta-chip">Refreshed <strong>2 min ago</strong></div>
+    <button class="btn">Last 30 days ▾</button>
+    <button class="btn">Export</button>
+    <button class="btn btn-primary">Refresh</button>
+  </div>
+</header>
+
+<!-- ============ TABS ============ -->
+<nav class="tabs" id="tabs">
+  <div class="tab active" data-tab="overview">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+    Executive Overview
+  </div>
+  <div class="tab" data-tab="cost">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
+    Cost & FinOps
+  </div>
+  <div class="tab" data-tab="warehouse">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+    Warehouse Performance
+  </div>
+  <div class="tab" data-tab="query">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    Query Analytics
+    <span class="badge">12</span>
+  </div>
+  <div class="tab" data-tab="storage">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+    Storage
+  </div>
+  <div class="tab" data-tab="pipeline">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+    Ingestion & Pipelines
+  </div>
+  <div class="tab" data-tab="users">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+    Users & Sessions
+  </div>
+  <div class="tab" data-tab="security">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+    Security & Governance
+    <span class="badge">3</span>
+  </div>
+  <div class="tab" data-tab="optimization">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+    Optimization ROI
+  </div>
+  <div class="tab" data-tab="replication">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
+    Replication & DR
+  </div>
+  <div class="tab" data-tab="live">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+    <span class="live-dot"></span>Live Operations
+  </div>
+</nav>
+
+<!-- ============ CONTENT ============ -->
+<div class="container">
+
+  <!-- ====== OVERVIEW ====== -->
+  <section class="section active" id="overview">
+    <div class="section-header">
+      <div>
+        <h2>Executive Overview</h2>
+        <p>Cross-cutting health of the Snowflake platform — costs, performance, reliability, security.</p>
+      </div>
+    </div>
+
+    <!-- KPI Strip -->
+    <div class="grid grid-12 mb-3" style="margin-bottom:18px">
+      <div class="col-3">
+        <div class="kpi">
+          <div class="kpi-label">Monthly Spend (MTD)</div>
+          <div class="kpi-value">$284.6<span class="unit">K</span></div>
+          <div class="kpi-meta">
+            <span class="kpi-trend trend-up">▲ 12.4%</span>
+            <span class="kpi-period">vs last month</span>
+          </div>
+          <canvas class="kpi-sparkline" id="sp-cost"></canvas>
+        </div>
+      </div>
+      <div class="col-3">
+        <div class="kpi">
+          <div class="kpi-label">$ per TB Scanned</div>
+          <div class="kpi-value">$3.42</div>
+          <div class="kpi-meta">
+            <span class="kpi-trend trend-down">▼ 8.1%</span>
+            <span class="kpi-period">efficiency gain</span>
+          </div>
+          <canvas class="kpi-sparkline" id="sp-eff"></canvas>
+        </div>
+      </div>
+      <div class="col-3">
+        <div class="kpi">
+          <div class="kpi-label">Active Users (DAU)</div>
+          <div class="kpi-value">347</div>
+          <div class="kpi-meta">
+            <span class="kpi-trend trend-good-up">▲ 6.2%</span>
+            <span class="kpi-period">vs last week</span>
+          </div>
+          <canvas class="kpi-sparkline" id="sp-users"></canvas>
+        </div>
+      </div>
+      <div class="col-3">
+        <div class="kpi">
+          <div class="kpi-label">Query Success Rate</div>
+          <div class="kpi-value">99.34<span class="unit">%</span></div>
+          <div class="kpi-meta">
+            <span class="kpi-trend trend-down">▼ 0.21pp</span>
+            <span class="kpi-period">SLO: 99%</span>
+          </div>
+          <canvas class="kpi-sparkline" id="sp-success"></canvas>
+        </div>
+      </div>
+      <div class="col-3">
+        <div class="kpi">
+          <div class="kpi-label">p95 Query Latency</div>
+          <div class="kpi-value">4.2<span class="unit">s</span></div>
+          <div class="kpi-meta">
+            <span class="kpi-trend trend-up">▲ 18%</span>
+            <span class="kpi-period">7-day baseline</span>
+          </div>
+          <canvas class="kpi-sparkline" id="sp-p95"></canvas>
+        </div>
+      </div>
+      <div class="col-3">
+        <div class="kpi">
+          <div class="kpi-label">Storage Footprint</div>
+          <div class="kpi-value">428<span class="unit">TB</span></div>
+          <div class="kpi-meta">
+            <span class="kpi-trend trend-up">▲ 3.4%</span>
+            <span class="kpi-period">MoM growth</span>
+          </div>
+          <canvas class="kpi-sparkline" id="sp-storage"></canvas>
+        </div>
+      </div>
+      <div class="col-3">
+        <div class="kpi">
+          <div class="kpi-label">Warehouse Queue Time</div>
+          <div class="kpi-value">2.7<span class="unit">% of total</span></div>
+          <div class="kpi-meta">
+            <span class="kpi-trend trend-down">▼ 1.1pp</span>
+            <span class="kpi-period">healthier</span>
+          </div>
+          <canvas class="kpi-sparkline" id="sp-queue"></canvas>
+        </div>
+      </div>
+      <div class="col-3">
+        <div class="kpi">
+          <div class="kpi-label">Cloud Services Overage</div>
+          <div class="kpi-value">7.8<span class="unit">%</span></div>
+          <div class="kpi-meta">
+            <span class="kpi-trend trend-down">▼ 1.4pp</span>
+            <span class="kpi-period">cap 10%</span>
+          </div>
+          <canvas class="kpi-sparkline" id="sp-cs"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Row: Cost Trend (big) + Health -->
+    <div class="grid grid-12">
+      <div class="col-8">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                Credit Burn & Forecast
+              </div>
+              <div class="card-subtitle">Daily credits — actual vs forecast vs monthly budget</div>
+            </div>
+            <div class="flex gap-2">
+              <span class="pill blue">● Actual</span>
+              <span class="pill purple">● Forecast</span>
+              <span class="pill amber">— Budget</span>
+            </div>
+          </div>
+          <div class="chart-wrap h-lg"><canvas id="chart-cost-trend"></canvas></div>
+        </div>
+      </div>
+      <div class="col-4">
+        <div class="card" style="height:100%">
+          <div class="card-header">
+            <div class="card-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+              Active Alerts
+            </div>
+            <span class="pill red">12 active</span>
+          </div>
+          <div class="alert-list">
+            <div class="alert-item p1">
+              <svg class="alert-icon" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              <div class="alert-body">
+                <div class="alert-title">Resource Monitor WH_ANALYTICS_PROD at 94% of quota</div>
+                <div class="alert-meta"><span class="sev sev-p1">P1</span> <span>5 min ago</span> <span>FinOps</span></div>
+              </div>
+            </div>
+            <div class="alert-item p1">
+              <svg class="alert-icon" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2"><path d="M21 19V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2z"/></svg>
+              <div class="alert-body">
+                <div class="alert-title">Remote spillage on WH_ETL — finance.fact_transactions reload</div>
+                <div class="alert-meta"><span class="sev sev-p1">P1</span> <span>17 min ago</span> <span>Query Perf</span></div>
+              </div>
+            </div>
+            <div class="alert-item p2">
+              <svg class="alert-icon" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/></svg>
+              <div class="alert-body">
+                <div class="alert-title">CS / Compute ratio 11.4% on Looker workload</div>
+                <div class="alert-meta"><span class="sev sev-p2">P2</span> <span>1 h ago</span> <span>FinOps</span></div>
+              </div>
+            </div>
+            <div class="alert-item p2">
+              <svg class="alert-icon" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2"><circle cx="12" cy="12" r="10"/></svg>
+              <div class="alert-body">
+                <div class="alert-title">Queue overload on WH_BI — p95 = 42s</div>
+                <div class="alert-meta"><span class="sev sev-p2">P2</span> <span>2 h ago</span> <span>Platform</span></div>
+              </div>
+            </div>
+            <div class="alert-item p2">
+              <svg class="alert-icon" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2"><path d="M12 2L2 22h20L12 2z"/></svg>
+              <div class="alert-body">
+                <div class="alert-title">3 impossible-travel logins for sarah.chen</div>
+                <div class="alert-meta"><span class="sev sev-p2">P2</span> <span>3 h ago</span> <span>Security</span></div>
+              </div>
+            </div>
+            <div class="alert-item p3">
+              <svg class="alert-icon" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/></svg>
+              <div class="alert-body">
+                <div class="alert-title">Auto-clustering on raw.events_clickstream &mdash; 142 credits/day</div>
+                <div class="alert-meta"><span class="sev sev-p3">P3</span> <span>6 h ago</span> <span>Optimization</span></div>
+              </div>
+            </div>
+            <div class="alert-item p3">
+              <svg class="alert-icon" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+              <div class="alert-body">
+                <div class="alert-title">12 tables unused 90+ days &mdash; ~24 TB candidates</div>
+                <div class="alert-meta"><span class="sev sev-p3">P3</span> <span>1 d ago</span> <span>Storage</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Row: Workload Mix + Top WH + Health Scores -->
+    <div class="grid grid-12 mt-3">
+      <div class="col-4">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Spend by Service Category</div>
+          </div>
+          <div class="chart-wrap"><canvas id="chart-service-mix"></canvas></div>
+        </div>
+      </div>
+      <div class="col-4">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Top Warehouses (MTD)</div>
+          </div>
+          <div class="chart-wrap"><canvas id="chart-top-wh"></canvas></div>
+        </div>
+      </div>
+      <div class="col-4">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Platform Health Scores</div>
+          </div>
+          <div>
+            <div class="stat-row">
+              <span class="label">Cost Discipline</span>
+              <div class="flex gap-3" style="align-items:center;width:55%">
+                <div class="progress" style="flex:1"><div class="progress-fill" style="width:78%"></div></div>
+                <span class="value">78</span>
+              </div>
+            </div>
+            <div class="stat-row">
+              <span class="label">Query Efficiency</span>
+              <div class="flex gap-3" style="align-items:center;width:55%">
+                <div class="progress" style="flex:1"><div class="progress-fill warn" style="width:62%"></div></div>
+                <span class="value">62</span>
+              </div>
+            </div>
+            <div class="stat-row">
+              <span class="label">Warehouse Right-Sizing</span>
+              <div class="flex gap-3" style="align-items:center;width:55%">
+                <div class="progress" style="flex:1"><div class="progress-fill" style="width:71%"></div></div>
+                <span class="value">71</span>
+              </div>
+            </div>
+            <div class="stat-row">
+              <span class="label">Pipeline Reliability</span>
+              <div class="flex gap-3" style="align-items:center;width:55%">
+                <div class="progress" style="flex:1"><div class="progress-fill success" style="width:94%"></div></div>
+                <span class="value">94</span>
+              </div>
+            </div>
+            <div class="stat-row">
+              <span class="label">Storage Hygiene</span>
+              <div class="flex gap-3" style="align-items:center;width:55%">
+                <div class="progress" style="flex:1"><div class="progress-fill warn" style="width:58%"></div></div>
+                <span class="value">58</span>
+              </div>
+            </div>
+            <div class="stat-row">
+              <span class="label">Security Posture</span>
+              <div class="flex gap-3" style="align-items:center;width:55%">
+                <div class="progress" style="flex:1"><div class="progress-fill success" style="width:88%"></div></div>
+                <span class="value">88</span>
+              </div>
+            </div>
+            <div class="stat-row">
+              <span class="label">Governance Coverage</span>
+              <div class="flex gap-3" style="align-items:center;width:55%">
+                <div class="progress" style="flex:1"><div class="progress-fill" style="width:74%"></div></div>
+                <span class="value">74</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recommendations -->
+    <div class="grid grid-12 mt-3">
+      <div class="col-12">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Top Optimization Opportunities</div>
+              <div class="card-subtitle">Projected savings if all are actioned: <strong class="text-success">$47.3K / month</strong></div>
+            </div>
+          </div>
+          <div class="grid grid-3 gap-3">
+            <div class="reco">
+              <div class="reco-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/></svg></div>
+              <div class="reco-body">
+                <div class="reco-title">Downsize WH_AD_HOC (M → S)</div>
+                <p>Avg load 0.31, no spillage, p95 queue 0s. Downsize is safe.</p>
+                <div class="reco-savings">Save ~$8,400 / month</div>
+              </div>
+            </div>
+            <div class="reco">
+              <div class="reco-icon" style="background:var(--gradient-2)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div>
+              <div class="reco-body">
+                <div class="reco-title">Add cluster key on raw.events_clickstream</div>
+                <p>4,217 queries / day scan 100% of partitions on (event_date).</p>
+                <div class="reco-savings">Save ~$12,100 / month</div>
+              </div>
+            </div>
+            <div class="reco">
+              <div class="reco-icon" style="background:var(--gradient-3)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/></svg></div>
+              <div class="reco-body">
+                <div class="reco-title">Convert 8 staging tables to TRANSIENT</div>
+                <p>High-churn staging tables paying 7-day Fail-safe storage.</p>
+                <div class="reco-savings">Save ~$6,200 / month</div>
+              </div>
+            </div>
+            <div class="reco">
+              <div class="reco-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+              <div class="reco-body">
+                <div class="reco-title">Lower AUTO_SUSPEND on 4 BI warehouses to 60s</div>
+                <p>Idle billed time = 18% of compute on these warehouses.</p>
+                <div class="reco-savings">Save ~$5,800 / month</div>
+              </div>
+            </div>
+            <div class="reco">
+              <div class="reco-icon" style="background:var(--gradient-2)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
+              <div class="reco-body">
+                <div class="reco-title">Drop unused MV mv_customer_360_v2</div>
+                <p>Refresh cost $890/mo, used by 0 queries in 30 days.</p>
+                <div class="reco-savings">Save ~$890 / month</div>
+              </div>
+            </div>
+            <div class="reco">
+              <div class="reco-icon" style="background:var(--gradient-3)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3h18v18H3z"/></svg></div>
+              <div class="reco-body">
+                <div class="reco-title">Disable Search Optimization on 3 low-ROI tables</div>
+                <p>SOS credits 280/mo, point-lookup queries 11/day on each.</p>
+                <div class="reco-savings">Save ~$2,500 / month</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ====== COST ====== -->
+  <section class="section" id="cost">
+    <div class="section-header">
+      <div>
+        <h2>Cost & FinOps</h2>
+        <p>Credit consumption, chargeback, serverless feature costs, and budget tracking.</p>
+      </div>
+    </div>
+
+    <div class="grid grid-12 mb-3" style="margin-bottom:18px">
+      <div class="col-3">
+        <div class="kpi">
+          <div class="kpi-label">MTD Credits</div>
+          <div class="kpi-value">94,872</div>
+          <div class="kpi-meta"><span class="kpi-trend trend-up">▲ 12.4%</span><span class="kpi-period">vs LM</span></div>
+        </div>
+      </div>
+      <div class="col-3">
+        <div class="kpi">
+          <div class="kpi-label">Projected EoM</div>
+          <div class="kpi-value">$312<span class="unit">K</span></div>
+          <div class="kpi-meta"><span class="kpi-trend trend-up">▲ 104% of budget</span></div>
+        </div>
+      </div>
+      <div class="col-3">
+        <div class="kpi">
+          <div class="kpi-label">Idle Warehouse Burn</div>
+          <div class="kpi-value">$5.8<span class="unit">K</span></div>
+          <div class="kpi-meta"><span class="kpi-trend trend-down">▼ 14%</span><span class="kpi-period">MoM</span></div>
+        </div>
+      </div>
+      <div class="col-3">
+        <div class="kpi">
+          <div class="kpi-label">Cloud Services %</div>
+          <div class="kpi-value">7.8<span class="unit">%</span></div>
+          <div class="kpi-meta"><span class="kpi-trend trend-down">▼ 1.4pp</span><span class="kpi-period">cap 10%</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-12">
+      <div class="col-8">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Daily Credit Burn — Last 30 Days</div>
+              <div class="card-subtitle">Stacked by warehouse</div>
+            </div>
+          </div>
+          <div class="chart-wrap h-lg"><canvas id="chart-cost-stacked"></canvas></div>
+        </div>
+      </div>
+      <div class="col-4">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Service Category Share</div></div>
+          <div class="chart-wrap h-lg"><canvas id="chart-service-donut"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-12 mt-3">
+      <div class="col-6">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Top Cost Owners (Chargeback)</div>
+              <div class="card-subtitle">Apportioned via query execution time × warehouse rate</div>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>User / Role</th><th>Team</th><th class="num-right">Credits</th><th class="num-right">$ MTD</th><th class="num-right">Δ WoW</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>looker_service</strong></td><td><span class="pill blue">Analytics</span></td><td class="num num-right">18,420</td><td class="num num-right">$55,260</td><td class="num num-right text-danger">▲ 18%</td></tr>
+                <tr><td><strong>dbt_runner</strong></td><td><span class="pill blue">Data Eng</span></td><td class="num num-right">14,910</td><td class="num num-right">$44,730</td><td class="num num-right text-success">▼ 4%</td></tr>
+                <tr><td><strong>airflow_etl</strong></td><td><span class="pill purple">Platform</span></td><td class="num num-right">9,840</td><td class="num num-right">$29,520</td><td class="num num-right text-danger">▲ 22%</td></tr>
+                <tr><td><strong>ds_team_role</strong></td><td><span class="pill green">Data Science</span></td><td class="num num-right">7,210</td><td class="num num-right">$21,630</td><td class="num num-right text-danger">▲ 9%</td></tr>
+                <tr><td><strong>finance_bi</strong></td><td><span class="pill amber">Finance</span></td><td class="num num-right">5,640</td><td class="num num-right">$16,920</td><td class="num num-right text-success">▼ 2%</td></tr>
+                <tr><td><strong>marketing_analytics</strong></td><td><span class="pill amber">Marketing</span></td><td class="num num-right">4,210</td><td class="num num-right">$12,630</td><td class="num num-right text-danger">▲ 31%</td></tr>
+                <tr><td><strong>sarah.chen</strong></td><td><span class="pill green">Data Science</span></td><td class="num num-right">2,840</td><td class="num num-right">$8,520</td><td class="num num-right text-success">▼ 11%</td></tr>
+                <tr><td><strong>john.smith</strong></td><td><span class="pill blue">Analytics</span></td><td class="num num-right">1,920</td><td class="num num-right">$5,760</td><td class="num num-right text-success">▼ 7%</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-6">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Serverless Feature Cost</div>
+              <div class="card-subtitle">Hidden costs outside warehouse bills</div>
+            </div>
+          </div>
+          <div class="chart-wrap h-lg"><canvas id="chart-serverless"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-12 mt-3">
+      <div class="col-4">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Storage Cost Breakdown</div></div>
+          <div class="stat-row"><span class="label">Active Storage</span><span class="value">$8,420</span></div>
+          <div class="stat-row"><span class="label">Time Travel</span><span class="value">$1,840</span></div>
+          <div class="stat-row"><span class="label">Fail-Safe</span><span class="value">$3,120</span></div>
+          <div class="stat-row"><span class="label">Stage Storage</span><span class="value">$640</span></div>
+          <div class="stat-row"><span class="label">Clones (delta)</span><span class="value">$280</span></div>
+          <div class="stat-row"><span class="label fw-700 text-primary">Total Storage</span><span class="value text-accent">$14,300</span></div>
+          <div class="mt-3 text-xs text-muted">Fail-Safe is 22% of storage spend — 8 high-churn tables drive most of it.</div>
+        </div>
+      </div>
+      <div class="col-4">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Data Egress (Cross-Region)</div></div>
+          <div class="chart-wrap"><canvas id="chart-egress"></canvas></div>
+        </div>
+      </div>
+      <div class="col-4">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Resource Monitor Status</div></div>
+          <div class="stat-row">
+            <span class="label">WH_ANALYTICS_PROD</span>
+            <div class="flex gap-2" style="align-items:center;width:55%">
+              <div class="progress" style="flex:1"><div class="progress-fill danger" style="width:94%"></div></div>
+              <span class="value">94%</span>
+            </div>
+          </div>
+          <div class="stat-row">
+            <span class="label">WH_ETL</span>
+            <div class="flex gap-2" style="align-items:center;width:55%">
+              <div class="progress" style="flex:1"><div class="progress-fill warn" style="width:71%"></div></div>
+              <span class="value">71%</span>
+            </div>
+          </div>
+          <div class="stat-row">
+            <span class="label">WH_BI</span>
+            <div class="flex gap-2" style="align-items:center;width:55%">
+              <div class="progress" style="flex:1"><div class="progress-fill" style="width:48%"></div></div>
+              <span class="value">48%</span>
+            </div>
+          </div>
+          <div class="stat-row">
+            <span class="label">WH_DATA_SCIENCE</span>
+            <div class="flex gap-2" style="align-items:center;width:55%">
+              <div class="progress" style="flex:1"><div class="progress-fill" style="width:32%"></div></div>
+              <span class="value">32%</span>
+            </div>
+          </div>
+          <div class="stat-row">
+            <span class="label">WH_AD_HOC</span>
+            <div class="flex gap-2" style="align-items:center;width:55%">
+              <div class="progress" style="flex:1"><div class="progress-fill success" style="width:19%"></div></div>
+              <span class="value">19%</span>
+            </div>
+          </div>
+          <div class="stat-row">
+            <span class="label">ACCOUNT_QUOTA</span>
+            <div class="flex gap-2" style="align-items:center;width:55%">
+              <div class="progress" style="flex:1"><div class="progress-fill warn" style="width:78%"></div></div>
+              <span class="value">78%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ====== WAREHOUSE ====== -->
+  <section class="section" id="warehouse">
+    <div class="section-header">
+      <div>
+        <h2>Warehouse Performance & Right-Sizing</h2>
+        <p>Load, concurrency, queue, cache, and elasticity per warehouse.</p>
+      </div>
+    </div>
+
+    <div class="grid grid-12 mb-3" style="margin-bottom:18px">
+      <div class="col-3">
+        <div class="kpi">
+          <div class="kpi-label">Avg Load (account)</div>
+          <div class="kpi-value">0.64</div>
+          <div class="kpi-meta"><span class="kpi-trend trend-flat">— stable</span></div>
+        </div>
+      </div>
+      <div class="col-3">
+        <div class="kpi">
+          <div class="kpi-label">% Time Queued</div>
+          <div class="kpi-value">2.7<span class="unit">%</span></div>
+          <div class="kpi-meta"><span class="kpi-trend trend-down">▼ 1.1pp</span></div>
+        </div>
+      </div>
+      <div class="col-3">
+        <div class="kpi">
+          <div class="kpi-label">Cache Hit %</div>
+          <div class="kpi-value">38<span class="unit">%</span></div>
+          <div class="kpi-meta"><span class="kpi-trend trend-good-up">▲ 4pp</span></div>
+        </div>
+      </div>
+      <div class="col-3">
+        <div class="kpi">
+          <div class="kpi-label">Auto-Suspend Efficiency</div>
+          <div class="kpi-value">82<span class="unit">%</span></div>
+          <div class="kpi-meta"><span class="kpi-trend trend-good-up">▲ 6pp</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-12">
+      <div class="col-8">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Warehouse Load Decomposition</div>
+              <div class="card-subtitle">Running / Queued (overload) / Queued (provisioning) / Blocked — last 24h</div>
+            </div>
+          </div>
+          <div class="chart-wrap h-lg"><canvas id="chart-wh-load"></canvas></div>
+        </div>
+      </div>
+      <div class="col-4">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Queue Time p95 by Warehouse</div></div>
+          <div class="chart-wrap h-lg"><canvas id="chart-queue-p95"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-12 mt-3">
+      <div class="col-12">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Right-Sizing Recommendations</div>
+              <div class="card-subtitle">Generated from 14-day rolling load × queue × spillage</div>
+            </div>
+            <span class="pill blue">7 recommendations</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Warehouse</th><th>Current</th><th>Avg Load</th><th>p95 Queue</th><th>Spillage</th><th>Cache %</th><th>Recommendation</th><th class="num-right">Est. Savings / Month</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>WH_AD_HOC</strong></td>
+                  <td><span class="pill">Medium</span></td>
+                  <td class="num">0.31</td><td class="num">0s</td><td>—</td><td class="num">42%</td>
+                  <td><span class="pill green">↓ Downsize to Small</span></td>
+                  <td class="num num-right text-success">$8,400</td>
+                </tr>
+                <tr>
+                  <td><strong>WH_BI</strong></td>
+                  <td><span class="pill">Large</span></td>
+                  <td class="num">0.88</td><td class="num text-warning">42s</td><td>local</td><td class="num">51%</td>
+                  <td><span class="pill amber">↑ Add cluster (Multi-2)</span></td>
+                  <td class="num num-right text-danger">+$2,200</td>
+                </tr>
+                <tr>
+                  <td><strong>WH_DATA_SCIENCE</strong></td>
+                  <td><span class="pill">XLarge</span></td>
+                  <td class="num">0.52</td><td class="num">0s</td><td>—</td><td class="num">22%</td>
+                  <td><span class="pill green">↓ Downsize to Large</span></td>
+                  <td class="num num-right text-success">$11,200</td>
+                </tr>
+                <tr>
+                  <td><strong>WH_ETL</strong></td>
+                  <td><span class="pill">XLarge</span></td>
+                  <td class="num">0.94</td><td class="num text-danger">68s</td><td class="text-danger">remote</td><td class="num">8%</td>
+                  <td><span class="pill red">↑ Upsize to 2XL (remote spill)</span></td>
+                  <td class="num num-right text-danger">+$4,800</td>
+                </tr>
+                <tr>
+                  <td><strong>WH_ANALYTICS_PROD</strong></td>
+                  <td><span class="pill">Large M-3</span></td>
+                  <td class="num">0.72</td><td class="num">8s</td><td>—</td><td class="num">61%</td>
+                  <td><span class="pill blue">→ Adjust to Multi-2 max</span></td>
+                  <td class="num num-right text-success">$3,200</td>
+                </tr>
+                <tr>
+                  <td><strong>WH_LOAD</strong></td>
+                  <td><span class="pill">Small</span></td>
+                  <td class="num">0.41</td><td class="num">0s</td><td>—</td><td class="num">15%</td>
+                  <td><span class="pill amber">⚙ Lower AUTO_SUSPEND to 60s</span></td>
+                  <td class="num num-right text-success">$1,400</td>
+                </tr>
+                <tr>
+                  <td><strong>WH_REPORTING</strong></td>
+                  <td><span class="pill">Medium</span></td>
+                  <td class="num">0.27</td><td class="num">0s</td><td>—</td><td class="num">71%</td>
+                  <td><span class="pill green">↓ Downsize to Small</span></td>
+                  <td class="num num-right text-success">$5,600</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-12 mt-3">
+      <div class="col-6">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Cache Hit Trend — Last 14 Days</div></div>
+          <div class="chart-wrap"><canvas id="chart-cache"></canvas></div>
+        </div>
+      </div>
+      <div class="col-6">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Multi-Cluster Scaling Events</div></div>
+          <div class="chart-wrap"><canvas id="chart-mc-events"></canvas></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ====== QUERY ====== -->
+  <section class="section" id="query">
+    <div class="section-header">
+      <div>
+        <h2>Query Analytics & Bad-Query Detection</h2>
+        <p>Top spenders, anti-patterns, failures, and tuning leads.</p>
+      </div>
+    </div>
+
+    <div class="grid grid-12 mb-3" style="margin-bottom:18px">
+      <div class="col-3">
+        <div class="kpi">
+          <div class="kpi-label">Queries (24h)</div>
+          <div class="kpi-value">2.41<span class="unit">M</span></div>
+          <div class="kpi-meta"><span class="kpi-trend trend-up">▲ 8%</span></div>
+        </div>
+      </div>
+      <div class="col-3">
+        <div class="kpi">
+          <div class="kpi-label">Failed Query Rate</div>
+          <div class="kpi-value">0.66<span class="unit">%</span></div>
+          <div class="kpi-meta"><span class="kpi-trend trend-up">▲ 0.21pp</span><span class="kpi-period">SLO 1%</span></div>
+        </div>
+      </div>
+      <div class="col-3">
+        <div class="kpi">
+          <div class="kpi-label">p95 Latency</div>
+          <div class="kpi-value">4.2<span class="unit">s</span></div>
+          <div class="kpi-meta"><span class="kpi-trend trend-up">▲ 18%</span></div>
+        </div>
+      </div>
+      <div class="col-3">
+        <div class="kpi">
+          <div class="kpi-label">Queries with Remote Spill</div>
+          <div class="kpi-value">142</div>
+          <div class="kpi-meta"><span class="kpi-trend trend-up">▲ 24</span><span class="kpi-period">P1 alert</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-12">
+      <div class="col-12">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Top 10 Expensive Queries — Last 7 Days</div>
+              <div class="card-subtitle">Grouped by parameterized hash. Click to open Snowsight profile.</div>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>#</th><th>Query Hash</th><th>Sample SQL</th><th>Warehouse</th><th class="num-right">Executions</th><th class="num-right">Avg ms</th><th class="num-right">Bytes Scanned</th><th class="num-right">Pruning</th><th class="num-right">Credits</th><th>Issues</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>1</td><td class="mono">a8f3c2…</td><td><span class="mono truncate">SELECT * FROM raw.events_clickstream WHERE event_date BETWEEN ? AND ?</span></td><td>WH_ANALYTICS_PROD</td><td class="num num-right">4,217</td><td class="num num-right">8,420</td><td class="num num-right">12.4 TB</td><td class="num num-right text-danger">1%</td><td class="num num-right">1,820</td><td><span class="sev sev-p1">P1</span> <span class="pill red">Full Scan</span></td></tr>
+                <tr><td>2</td><td class="mono">b1d92e…</td><td><span class="mono truncate">MERGE INTO dwh.fact_orders USING staging.orders_delta ON ...</span></td><td>WH_ETL</td><td class="num num-right">144</td><td class="num num-right">214,000</td><td class="num num-right">8.1 TB</td><td class="num num-right">14%</td><td class="num num-right">1,640</td><td><span class="sev sev-p1">P1</span> <span class="pill red">Remote Spill</span></td></tr>
+                <tr><td>3</td><td class="mono">c3a82f…</td><td><span class="mono truncate">SELECT customer_id, SUM(amount) FROM finance.tx_history GROUP BY 1</span></td><td>WH_BI</td><td class="num num-right">980</td><td class="num num-right">12,800</td><td class="num num-right">4.2 TB</td><td class="num num-right">8%</td><td class="num num-right">1,210</td><td><span class="sev sev-p2">P2</span> <span class="pill amber">Low Pruning</span></td></tr>
+                <tr><td>4</td><td class="mono">d4f93a…</td><td><span class="mono truncate">SELECT * FROM dwh.dim_customer JOIN ... ON ... LEFT JOIN ... ON ...</span></td><td>WH_BI</td><td class="num num-right">2,180</td><td class="num num-right">4,200</td><td class="num num-right">2.8 TB</td><td class="num num-right">22%</td><td class="num num-right">980</td><td><span class="sev sev-p2">P2</span> <span class="pill amber">SELECT *</span></td></tr>
+                <tr><td>5</td><td class="mono">e5b04c…</td><td><span class="mono truncate">INSERT INTO marketing.user_360_v2 SELECT … (subquery in select)</span></td><td>WH_ANALYTICS_PROD</td><td class="num num-right">96</td><td class="num num-right">98,000</td><td class="num num-right">3.4 TB</td><td class="num num-right">31%</td><td class="num num-right">810</td><td><span class="sev sev-p2">P2</span> <span class="pill amber">Subquery / Row</span></td></tr>
+                <tr><td>6</td><td class="mono">f6c15d…</td><td><span class="mono truncate">SELECT a.*, b.* FROM dwh.fact_orders a, dwh.dim_product b WHERE …</span></td><td>WH_ANALYTICS_PROD</td><td class="num num-right">42</td><td class="num num-right">412,000</td><td class="num num-right">6.8 TB</td><td class="num num-right">45%</td><td class="num num-right">740</td><td><span class="sev sev-p1">P1</span> <span class="pill red">Exploding Join</span></td></tr>
+                <tr><td>7</td><td class="mono">a7d26e…</td><td><span class="mono truncate">SHOW TABLES IN SCHEMA staging</span></td><td>WH_BI</td><td class="num num-right">182,400</td><td class="num num-right">110</td><td class="num num-right">0 B</td><td class="num num-right">—</td><td class="num num-right">680</td><td><span class="sev sev-p2">P2</span> <span class="pill amber">Metadata Storm</span></td></tr>
+                <tr><td>8</td><td class="mono">b8e37f…</td><td><span class="mono truncate">SELECT DISTINCT user_id FROM raw.events WHERE …</span></td><td>WH_DATA_SCIENCE</td><td class="num num-right">340</td><td class="num num-right">28,400</td><td class="num num-right">2.1 TB</td><td class="num num-right">62%</td><td class="num num-right">610</td><td><span class="sev sev-p3">P3</span> <span class="pill blue">High Card DISTINCT</span></td></tr>
+                <tr><td>9</td><td class="mono">c9f481…</td><td><span class="mono truncate">SELECT … FROM ... WHERE udf_decrypt(email_col) = ?</span></td><td>WH_BI</td><td class="num num-right">812</td><td class="num num-right">6,400</td><td class="num num-right">1.4 TB</td><td class="num num-right text-danger">100%</td><td class="num num-right">540</td><td><span class="sev sev-p2">P2</span> <span class="pill amber">UDF in WHERE</span></td></tr>
+                <tr><td>10</td><td class="mono">d0a592…</td><td><span class="mono truncate">CREATE OR REPLACE TABLE … AS SELECT * FROM staging.…</span></td><td>WH_ETL</td><td class="num num-right">28</td><td class="num num-right">184,000</td><td class="num num-right">1.8 TB</td><td class="num num-right">38%</td><td class="num num-right">490</td><td><span class="sev sev-p3">P3</span> <span class="pill blue">Full Rewrite</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-12 mt-3">
+      <div class="col-12">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Anti-Pattern Detection (Bad-Query Library)</div>
+              <div class="card-subtitle">Counts in last 24 hours. Click for offender list.</div>
+            </div>
+          </div>
+          <div class="ap-grid">
+            <div class="ap-card danger">
+              <div class="ap-card-head"><span class="ap-id">AP-1</span><span class="sev sev-p2">P2</span></div>
+              <div class="ap-count text-danger">4,217</div>
+              <div class="ap-name">Full-table scan (no pruning)</div>
+            </div>
+            <div class="ap-card danger">
+              <div class="ap-card-head"><span class="ap-id">AP-2</span><span class="sev sev-p2">P2</span></div>
+              <div class="ap-count text-danger">42</div>
+              <div class="ap-name">Cartesian / exploding join</div>
+            </div>
+            <div class="ap-card danger">
+              <div class="ap-card-head"><span class="ap-id">AP-3</span><span class="sev sev-p1">P1</span></div>
+              <div class="ap-count text-danger">142</div>
+              <div class="ap-name">Remote disk spillage</div>
+            </div>
+            <div class="ap-card warn">
+              <div class="ap-card-head"><span class="ap-id">AP-4</span><span class="sev sev-p3">P3</span></div>
+              <div class="ap-count text-warning">8,940</div>
+              <div class="ap-name">SELECT * on wide table</div>
+            </div>
+            <div class="ap-card warn">
+              <div class="ap-card-head"><span class="ap-id">AP-5</span><span class="sev sev-p2">P2</span></div>
+              <div class="ap-count text-warning">218</div>
+              <div class="ap-name">Missing WHERE on time-series</div>
+            </div>
+            <div class="ap-card">
+              <div class="ap-card-head"><span class="ap-id">AP-6</span><span class="sev sev-p3">P3</span></div>
+              <div class="ap-count">412</div>
+              <div class="ap-name">Long compile, short execute</div>
+            </div>
+            <div class="ap-card">
+              <div class="ap-card-head"><span class="ap-id">AP-7</span><span class="sev sev-p3">P3</span></div>
+              <div class="ap-count">1,820</div>
+              <div class="ap-name">Repeated query w/o cache</div>
+            </div>
+            <div class="ap-card warn">
+              <div class="ap-card-head"><span class="ap-id">AP-8</span><span class="sev sev-p2">P2</span></div>
+              <div class="ap-count text-warning">36</div>
+              <div class="ap-name">Statement timeout hits</div>
+            </div>
+            <div class="ap-card warn">
+              <div class="ap-card-head"><span class="ap-id">AP-9</span><span class="sev sev-p2">P2</span></div>
+              <div class="ap-count text-warning">182,400</div>
+              <div class="ap-name">DDL / SHOW storm</div>
+            </div>
+            <div class="ap-card">
+              <div class="ap-card-head"><span class="ap-id">AP-10</span><span class="sev sev-p3">P3</span></div>
+              <div class="ap-count">14</div>
+              <div class="ap-name">Wrong join order</div>
+            </div>
+            <div class="ap-card">
+              <div class="ap-card-head"><span class="ap-id">AP-11</span><span class="sev sev-p3">P3</span></div>
+              <div class="ap-count">88</div>
+              <div class="ap-name">OR across unrelated columns</div>
+            </div>
+            <div class="ap-card">
+              <div class="ap-card-head"><span class="ap-id">AP-12</span><span class="sev sev-p3">P3</span></div>
+              <div class="ap-count">340</div>
+              <div class="ap-name">High-cardinality DISTINCT</div>
+            </div>
+            <div class="ap-card">
+              <div class="ap-card-head"><span class="ap-id">AP-13</span><span class="sev sev-p3">P3</span></div>
+              <div class="ap-count">62</div>
+              <div class="ap-name">LIMIT without ORDER BY</div>
+            </div>
+            <div class="ap-card">
+              <div class="ap-card-head"><span class="ap-id">AP-14</span><span class="sev sev-p3">P3</span></div>
+              <div class="ap-count">96</div>
+              <div class="ap-name">Subquery in SELECT (per row)</div>
+            </div>
+            <div class="ap-card warn">
+              <div class="ap-card-head"><span class="ap-id">AP-15</span><span class="sev sev-p2">P2</span></div>
+              <div class="ap-count text-warning">812</div>
+              <div class="ap-name">UDF / JS in WHERE</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-12 mt-3">
+      <div class="col-6">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Failed Query Rate — Last 7 Days</div></div>
+          <div class="chart-wrap"><canvas id="chart-fail-rate"></canvas></div>
+        </div>
+      </div>
+      <div class="col-6">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Partition Pruning Distribution</div></div>
+          <div class="chart-wrap"><canvas id="chart-pruning"></canvas></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ====== STORAGE ====== -->
+  <section class="section" id="storage">
+    <div class="section-header">
+      <div>
+        <h2>Storage Health</h2>
+        <p>Active, Time Travel, Fail-Safe, clones, and unused data.</p>
+      </div>
+    </div>
+
+    <div class="grid grid-12 mb-3" style="margin-bottom:18px">
+      <div class="col-3"><div class="kpi"><div class="kpi-label">Total Storage</div><div class="kpi-value">428<span class="unit">TB</span></div><div class="kpi-meta"><span class="kpi-trend trend-up">▲ 3.4%</span></div></div></div>
+      <div class="col-3"><div class="kpi"><div class="kpi-label">Active Bytes</div><div class="kpi-value">312<span class="unit">TB</span></div><div class="kpi-meta"><span class="kpi-trend trend-up">▲ 2.8%</span></div></div></div>
+      <div class="col-3"><div class="kpi"><div class="kpi-label">Time Travel + Fail-Safe</div><div class="kpi-value">98<span class="unit">TB</span></div><div class="kpi-meta"><span class="kpi-trend trend-up">▲ 6.1%</span></div></div></div>
+      <div class="col-3"><div class="kpi"><div class="kpi-label">Unused 90d+</div><div class="kpi-value">24<span class="unit">TB</span></div><div class="kpi-meta"><span class="kpi-trend trend-flat">12 tables</span></div></div></div>
+    </div>
+
+    <div class="grid grid-12">
+      <div class="col-6">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Storage by Database (Treemap)</div></div>
+          <div class="treemap">
+            <div class="tm-cell" style="background:linear-gradient(135deg,#29B5E8,#1e88c4);grid-column:span 1;grid-row:span 2;"><div class="name">ANALYTICS</div><div class="val">142 TB</div></div>
+            <div class="tm-cell" style="background:linear-gradient(135deg,#8B7FF7,#6f63d8);"><div class="name">RAW</div><div class="val">98 TB</div></div>
+            <div class="tm-cell" style="background:linear-gradient(135deg,#f471b5,#d65a99);"><div class="name">DWH</div><div class="val">76 TB</div></div>
+            <div class="tm-cell" style="background:linear-gradient(135deg,#10b981,#0a8c63);"><div class="name">STAGING</div><div class="val">54 TB</div></div>
+            <div class="tm-cell" style="background:linear-gradient(135deg,#f59e0b,#c97a08);"><div class="name">FINANCE</div><div class="val">32 TB</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Active vs Time-Travel vs Fail-Safe — Top 8 Tables</div></div>
+          <div class="chart-wrap h-lg"><canvas id="chart-storage-mix"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-12 mt-3">
+      <div class="col-7">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Largest & Fastest-Growing Tables</div>
+              <div class="card-subtitle">Sorted by 7-day growth rate</div>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Table</th><th class="num-right">Active</th><th class="num-right">TT</th><th class="num-right">Fail-Safe</th><th class="num-right">Rows</th><th class="num-right">Last Accessed</th><th class="num-right">7d Δ</th></tr></thead>
+              <tbody>
+                <tr><td class="mono">raw.events_clickstream</td><td class="num num-right">42.1 TB</td><td class="num num-right">8.2 TB</td><td class="num num-right">12.4 TB</td><td class="num num-right">8.2 B</td><td>2 min ago</td><td class="num num-right text-danger">+12%</td></tr>
+                <tr><td class="mono">dwh.fact_transactions</td><td class="num num-right">28.4 TB</td><td class="num num-right">2.1 TB</td><td class="num num-right">3.8 TB</td><td class="num num-right">2.4 B</td><td>4 min ago</td><td class="num num-right text-warning">+8%</td></tr>
+                <tr><td class="mono">analytics.user_session_facts</td><td class="num num-right">18.6 TB</td><td class="num num-right">1.4 TB</td><td class="num num-right">2.2 TB</td><td class="num num-right">1.8 B</td><td>12 min ago</td><td class="num num-right text-warning">+6%</td></tr>
+                <tr><td class="mono">staging.daily_loads</td><td class="num num-right">12.4 TB</td><td class="num num-right">8.4 TB</td><td class="num num-right">9.8 TB</td><td class="num num-right">820 M</td><td>1 min ago</td><td class="num num-right text-danger">+22%</td></tr>
+                <tr><td class="mono">finance.audit_log</td><td class="num num-right">8.2 TB</td><td class="num num-right">0.4 TB</td><td class="num num-right">0.6 TB</td><td class="num num-right">412 M</td><td>32 min ago</td><td class="num num-right">+2%</td></tr>
+                <tr><td class="mono">marketing.events_raw_v3</td><td class="num num-right">6.8 TB</td><td class="num num-right">0.8 TB</td><td class="num num-right">1.2 TB</td><td class="num num-right">348 M</td><td>2 h ago</td><td class="num num-right text-warning">+9%</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="col-5">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Storage Hygiene Findings</div></div>
+          <div class="reco mt-2">
+            <div class="reco-icon"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-2 14H7L5 6"/></svg></div>
+            <div class="reco-body">
+              <div class="reco-title">12 tables unused 90+ days (~24 TB)</div>
+              <p>Includes <span class="mono">analytics.legacy_user_360</span>, <span class="mono">finance.tx_2022</span> + 10 more</p>
+              <div class="reco-savings">Potential save: ~$2,800 / mo</div>
+            </div>
+          </div>
+          <div class="reco mt-2">
+            <div class="reco-icon" style="background:var(--gradient-2)"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+            <div class="reco-body">
+              <div class="reco-title">8 high-churn tables paying Fail-Safe</div>
+              <p>Candidates for <span class="mono">TRANSIENT</span> conversion in staging.*</p>
+              <div class="reco-savings">Potential save: ~$6,200 / mo</div>
+            </div>
+          </div>
+          <div class="reco mt-2">
+            <div class="reco-icon" style="background:var(--gradient-3)"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/></svg></div>
+            <div class="reco-body">
+              <div class="reco-title">42 stale dev clones (4.2 TB)</div>
+              <p>Cloned 60+ days ago, no recent owner activity</p>
+              <div class="reco-savings">Potential save: ~$480 / mo</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ====== PIPELINE ====== -->
+  <section class="section" id="pipeline">
+    <div class="section-header">
+      <div>
+        <h2>Ingestion & Pipeline Health</h2>
+        <p>Snowpipe, COPY, Tasks, Streams, Dynamic Tables.</p>
+      </div>
+    </div>
+
+    <div class="grid grid-12 mb-3" style="margin-bottom:18px">
+      <div class="col-3"><div class="kpi"><div class="kpi-label">Snowpipe Lag (p95)</div><div class="kpi-value">14<span class="unit">s</span></div><div class="kpi-meta"><span class="kpi-trend trend-down">▼ 3s</span></div></div></div>
+      <div class="col-3"><div class="kpi"><div class="kpi-label">Files Loaded (24h)</div><div class="kpi-value">312<span class="unit">K</span></div><div class="kpi-meta"><span class="kpi-trend trend-up">▲ 6%</span></div></div></div>
+      <div class="col-3"><div class="kpi"><div class="kpi-label">Failed Loads (24h)</div><div class="kpi-value">218</div><div class="kpi-meta"><span class="kpi-trend trend-up">▲ 42</span><span class="kpi-period">0.07%</span></div></div></div>
+      <div class="col-3"><div class="kpi"><div class="kpi-label">Task Success Rate</div><div class="kpi-value">98.4<span class="unit">%</span></div><div class="kpi-meta"><span class="kpi-trend trend-flat">stable</span></div></div></div>
+    </div>
+
+    <div class="grid grid-12">
+      <div class="col-8">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Snowpipe Throughput & Lag — Last 24h</div></div>
+          <div class="chart-wrap h-lg"><canvas id="chart-pipe"></canvas></div>
+        </div>
+      </div>
+      <div class="col-4">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Top Pipes by Volume</div></div>
+          <div class="stat-row"><span class="label mono">pipe_events_clickstream</span><span class="value">94.2K files</span></div>
+          <div class="stat-row"><span class="label mono">pipe_app_logs</span><span class="value">62.8K files</span></div>
+          <div class="stat-row"><span class="label mono">pipe_orders_cdc</span><span class="value">41.6K files</span></div>
+          <div class="stat-row"><span class="label mono">pipe_marketing_events</span><span class="value">28.4K files</span></div>
+          <div class="stat-row"><span class="label mono">pipe_finance_tx</span><span class="value">18.2K files</span></div>
+          <div class="stat-row"><span class="label mono">pipe_iot_telemetry</span><span class="value">12.6K files</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-12 mt-3">
+      <div class="col-7">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Task History (Last 24h)</div></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Task</th><th>Schedule</th><th class="num-right">Runs</th><th class="num-right">Success</th><th class="num-right">Fail</th><th class="num-right">p95 Duration</th><th>Last Run</th></tr></thead>
+              <tbody>
+                <tr><td class="mono">dwh.task_load_orders</td><td>5 min</td><td class="num num-right">288</td><td class="num num-right text-success">286</td><td class="num num-right text-danger">2</td><td class="num num-right">42s</td><td>1 min ago</td></tr>
+                <tr><td class="mono">analytics.task_user_360_refresh</td><td>1 hour</td><td class="num num-right">24</td><td class="num num-right text-success">24</td><td class="num num-right">0</td><td class="num num-right">8m 12s</td><td>14 min ago</td></tr>
+                <tr><td class="mono">finance.task_daily_reconcile</td><td>daily</td><td class="num num-right">1</td><td class="num num-right text-success">1</td><td class="num num-right">0</td><td class="num num-right">42m</td><td>6 h ago</td></tr>
+                <tr><td class="mono">staging.task_cleanup</td><td>daily</td><td class="num num-right">1</td><td class="num num-right text-danger">0</td><td class="num num-right text-danger">1</td><td class="num num-right">—</td><td>4 h ago</td></tr>
+                <tr><td class="mono">marketing.task_attribution</td><td>15 min</td><td class="num num-right">96</td><td class="num num-right text-success">94</td><td class="num num-right text-warning">2</td><td class="num num-right">1m 24s</td><td>3 min ago</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="col-5">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Stream Lag</div></div>
+          <div class="stat-row"><span class="label mono">stream_orders_cdc</span><span class="value text-success">12 min</span></div>
+          <div class="stat-row"><span class="label mono">stream_user_events</span><span class="value text-success">4 min</span></div>
+          <div class="stat-row"><span class="label mono">stream_inventory_changes</span><span class="value text-warning">2h 14m</span></div>
+          <div class="stat-row"><span class="label mono">stream_finance_journal</span><span class="value text-success">8 min</span></div>
+          <div class="stat-row"><span class="label mono">stream_clickstream_dedup</span><span class="value text-danger">28h 12m</span></div>
+          <div class="mt-3 text-xs text-muted">P1: <span class="mono">stream_clickstream_dedup</span> &gt; 70% of retention (3d). Consumer task last ran 28h ago.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-12 mt-3">
+      <div class="col-12">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Dynamic Table Refresh — Lag vs Target</div></div>
+          <div class="chart-wrap"><canvas id="chart-dt"></canvas></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ====== USERS ====== -->
+  <section class="section" id="users">
+    <div class="section-header">
+      <div>
+        <h2>Users & Sessions</h2>
+        <p>Adoption, top consumers, login activity.</p>
+      </div>
+    </div>
+
+    <div class="grid grid-12 mb-3" style="margin-bottom:18px">
+      <div class="col-3"><div class="kpi"><div class="kpi-label">DAU</div><div class="kpi-value">347</div><div class="kpi-meta"><span class="kpi-trend trend-good-up">▲ 6%</span></div></div></div>
+      <div class="col-3"><div class="kpi"><div class="kpi-label">WAU</div><div class="kpi-value">812</div><div class="kpi-meta"><span class="kpi-trend trend-good-up">▲ 4%</span></div></div></div>
+      <div class="col-3"><div class="kpi"><div class="kpi-label">MAU</div><div class="kpi-value">1,418</div><div class="kpi-meta"><span class="kpi-trend trend-good-up">▲ 11%</span></div></div></div>
+      <div class="col-3"><div class="kpi"><div class="kpi-label">Failed Logins (24h)</div><div class="kpi-value">42</div><div class="kpi-meta"><span class="kpi-trend trend-up">▲ 8</span></div></div></div>
+    </div>
+
+    <div class="grid grid-12">
+      <div class="col-8">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Active User Trend (90 days)</div></div>
+          <div class="chart-wrap h-lg"><canvas id="chart-users-trend"></canvas></div>
+        </div>
+      </div>
+      <div class="col-4">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Service vs Human Split</div></div>
+          <div class="chart-wrap h-lg"><canvas id="chart-svc-human"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-12 mt-3">
+      <div class="col-7">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Top Users by Activity</div></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>User</th><th>Type</th><th class="num-right">Queries (7d)</th><th class="num-right">Bytes Scanned</th><th class="num-right">Credits</th><th>Top Warehouse</th></tr></thead>
+              <tbody>
+                <tr><td><strong>looker_service</strong></td><td><span class="pill purple">Service</span></td><td class="num num-right">412,840</td><td class="num num-right">82.1 TB</td><td class="num num-right">4,212</td><td>WH_BI</td></tr>
+                <tr><td><strong>dbt_runner</strong></td><td><span class="pill purple">Service</span></td><td class="num num-right">182,120</td><td class="num num-right">142.4 TB</td><td class="num num-right">3,840</td><td>WH_ETL</td></tr>
+                <tr><td><strong>airflow_etl</strong></td><td><span class="pill purple">Service</span></td><td class="num num-right">94,640</td><td class="num num-right">98.6 TB</td><td class="num num-right">2,210</td><td>WH_ETL</td></tr>
+                <tr><td><strong>sarah.chen</strong></td><td><span class="pill blue">Human</span></td><td class="num num-right">8,240</td><td class="num num-right">14.2 TB</td><td class="num num-right">620</td><td>WH_DATA_SCIENCE</td></tr>
+                <tr><td><strong>john.smith</strong></td><td><span class="pill blue">Human</span></td><td class="num num-right">6,420</td><td class="num num-right">8.4 TB</td><td class="num num-right">410</td><td>WH_AD_HOC</td></tr>
+                <tr><td><strong>priya.patel</strong></td><td><span class="pill blue">Human</span></td><td class="num num-right">4,820</td><td class="num num-right">6.2 TB</td><td class="num num-right">340</td><td>WH_AD_HOC</td></tr>
+                <tr><td><strong>marcus.lee</strong></td><td><span class="pill blue">Human</span></td><td class="num num-right">3,940</td><td class="num num-right">5.8 TB</td><td class="num num-right">280</td><td>WH_BI</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="col-5">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Login Activity by Geography</div></div>
+          <div class="chart-wrap h-lg"><canvas id="chart-geo"></canvas></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ====== SECURITY ====== -->
+  <section class="section" id="security">
+    <div class="section-header">
+      <div>
+        <h2>Security & Governance</h2>
+        <p>Privileged use, PII access, MFA, network policies, role drift.</p>
+      </div>
+    </div>
+
+    <div class="grid grid-12 mb-3" style="margin-bottom:18px">
+      <div class="col-3"><div class="kpi"><div class="kpi-label">MFA Coverage</div><div class="kpi-value">94<span class="unit">%</span></div><div class="kpi-meta"><span class="kpi-trend trend-good-up">▲ 2pp</span></div></div></div>
+      <div class="col-3"><div class="kpi"><div class="kpi-label">ACCOUNTADMIN Sessions (30d)</div><div class="kpi-value">14</div><div class="kpi-meta"><span class="kpi-trend trend-flat">avg 0.5/day</span></div></div></div>
+      <div class="col-3"><div class="kpi"><div class="kpi-label">PII Column Reads (24h)</div><div class="kpi-value">1,820</div><div class="kpi-meta"><span class="kpi-trend trend-good-up">8 users</span></div></div></div>
+      <div class="col-3"><div class="kpi"><div class="kpi-label">Network Violations (24h)</div><div class="kpi-value">28</div><div class="kpi-meta"><span class="kpi-trend trend-flat">3 unique IPs</span></div></div></div>
+    </div>
+
+    <div class="grid grid-12">
+      <div class="col-7">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Privileged-Role Usage Timeline</div></div>
+          <div class="chart-wrap h-lg"><canvas id="chart-priv"></canvas></div>
+        </div>
+      </div>
+      <div class="col-5">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Recent Security Events</div></div>
+          <div class="alert-list">
+            <div class="alert-item p2">
+              <svg class="alert-icon" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              <div class="alert-body">
+                <div class="alert-title">3 impossible-travel logins — sarah.chen</div>
+                <div class="alert-meta"><span class="sev sev-p2">P2</span> <span>3h ago</span> <span>NYC → Singapore in 12 min</span></div>
+              </div>
+            </div>
+            <div class="alert-item p1">
+              <svg class="alert-icon" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2"><circle cx="12" cy="12" r="10"/></svg>
+              <div class="alert-body">
+                <div class="alert-title">Role grant: ACCOUNTADMIN → svc_emergency_break_glass</div>
+                <div class="alert-meta"><span class="sev sev-p1">P1</span> <span>8h ago</span> <span>by admin.platform</span></div>
+              </div>
+            </div>
+            <div class="alert-item p2">
+              <svg class="alert-icon" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2"><path d="M21 19V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2z"/></svg>
+              <div class="alert-body">
+                <div class="alert-title">28 network policy violations from IP 218.x.x.x</div>
+                <div class="alert-meta"><span class="sev sev-p2">P2</span> <span>12h ago</span> <span>blocked</span></div>
+              </div>
+            </div>
+            <div class="alert-item p3">
+              <svg class="alert-icon" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2"><circle cx="12" cy="12" r="10"/></svg>
+              <div class="alert-body">
+                <div class="alert-title">New outbound share created: finance_share_v2</div>
+                <div class="alert-meta"><span class="sev sev-p3">P3</span> <span>1d ago</span> <span>by data.steward</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-12 mt-3">
+      <div class="col-6">
+        <div class="card">
+          <div class="card-header"><div class="card-title">PII Column Access — Last 7 Days</div></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>User</th><th>Column</th><th class="num-right">Reads</th><th>Masked?</th></tr></thead>
+              <tbody>
+                <tr><td>marcus.lee</td><td class="mono">finance.tx.cust_ssn</td><td class="num num-right">142</td><td><span class="pill green">✓ Masked</span></td></tr>
+                <tr><td>looker_service</td><td class="mono">analytics.user.email</td><td class="num num-right">8,420</td><td><span class="pill green">✓ Masked</span></td></tr>
+                <tr><td>sarah.chen</td><td class="mono">dwh.dim_customer.dob</td><td class="num num-right">28</td><td><span class="pill amber">⚠ Unmasked (role)</span></td></tr>
+                <tr><td>fin_ops</td><td class="mono">finance.payroll.salary</td><td class="num num-right">412</td><td><span class="pill green">✓ Masked</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="col-6">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Governance Gaps</div></div>
+          <div class="reco mt-2">
+            <div class="reco-icon"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+            <div class="reco-body">
+              <div class="reco-title">14 users without MFA</div>
+              <p>6% of users; 4 with PII access. Enforce MFA via SCIM.</p>
+            </div>
+          </div>
+          <div class="reco mt-2">
+            <div class="reco-icon" style="background:var(--gradient-2)"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><circle cx="12" cy="12" r="10"/></svg></div>
+            <div class="reco-body">
+              <div class="reco-title">18 stale users (60+ days inactive)</div>
+              <p>Including 4 with elevated roles. Deactivate.</p>
+            </div>
+          </div>
+          <div class="reco mt-2">
+            <div class="reco-icon" style="background:var(--gradient-3)"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M9 11H1v3h8v3l3-3-3-3v3z"/></svg></div>
+            <div class="reco-body">
+              <div class="reco-title">42 tables without object tags</div>
+              <p>Cannot enforce row-access policies until tagged.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ====== OPTIMIZATION ====== -->
+  <section class="section" id="optimization">
+    <div class="section-header">
+      <div>
+        <h2>Optimization-Feature ROI</h2>
+        <p>Are Materialized Views, Search Optimization, Auto-Clustering, QAS paying off?</p>
+      </div>
+    </div>
+
+    <div class="grid grid-12 mb-3" style="margin-bottom:18px">
+      <div class="col-3"><div class="kpi"><div class="kpi-label">MV Refresh Cost (mo)</div><div class="kpi-value">$4.2<span class="unit">K</span></div><div class="kpi-meta"><span class="kpi-trend trend-good-up">3 ROI+</span><span class="kpi-period">2 ROI−</span></div></div></div>
+      <div class="col-3"><div class="kpi"><div class="kpi-label">Auto-Clustering Cost</div><div class="kpi-value">$6.8<span class="unit">K</span></div><div class="kpi-meta"><span class="kpi-trend trend-up">▲ 22%</span></div></div></div>
+      <div class="col-3"><div class="kpi"><div class="kpi-label">Search Opt Cost</div><div class="kpi-value">$3.1<span class="unit">K</span></div><div class="kpi-meta"><span class="kpi-trend trend-flat">3 tables</span></div></div></div>
+      <div class="col-3"><div class="kpi"><div class="kpi-label">QAS Eligible Queries</div><div class="kpi-value">28</div><div class="kpi-meta"><span class="kpi-trend trend-flat">not yet enabled</span></div></div></div>
+    </div>
+
+    <div class="grid grid-12">
+      <div class="col-6">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Materialized View ROI</div></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>MV</th><th class="num-right">Refresh $/mo</th><th class="num-right">Query Uses</th><th class="num-right">Est. Saving</th><th>Verdict</th></tr></thead>
+              <tbody>
+                <tr><td class="mono">mv_daily_orders_agg</td><td class="num num-right">$420</td><td class="num num-right">12,400</td><td class="num num-right text-success">$3,800</td><td><span class="pill green">Keep</span></td></tr>
+                <tr><td class="mono">mv_user_lifetime_value</td><td class="num num-right">$680</td><td class="num num-right">4,820</td><td class="num num-right text-success">$2,100</td><td><span class="pill green">Keep</span></td></tr>
+                <tr><td class="mono">mv_product_hierarchy</td><td class="num num-right">$140</td><td class="num num-right">820</td><td class="num num-right text-success">$340</td><td><span class="pill green">Keep</span></td></tr>
+                <tr><td class="mono">mv_customer_360_v2</td><td class="num num-right">$890</td><td class="num num-right text-danger">0</td><td class="num num-right">—</td><td><span class="pill red">Drop</span></td></tr>
+                <tr><td class="mono">mv_attribution_legacy</td><td class="num num-right">$1,210</td><td class="num num-right">42</td><td class="num num-right text-warning">$180</td><td><span class="pill amber">Review</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="col-6">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Auto-Clustering ROI per Table</div></div>
+          <div class="chart-wrap h-lg"><canvas id="chart-cluster-roi"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-12 mt-3">
+      <div class="col-6">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Search Optimization ROI</div></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Table</th><th class="num-right">SOS $/mo</th><th class="num-right">Lookups/day</th><th class="num-right">Avg Pruning Gain</th><th>Verdict</th></tr></thead>
+              <tbody>
+                <tr><td class="mono">dwh.fact_transactions</td><td class="num num-right">$1,420</td><td class="num num-right">8,200</td><td class="num num-right text-success">94%</td><td><span class="pill green">Keep</span></td></tr>
+                <tr><td class="mono">analytics.user_events</td><td class="num num-right">$840</td><td class="num num-right">2,100</td><td class="num num-right text-success">86%</td><td><span class="pill green">Keep</span></td></tr>
+                <tr><td class="mono">marketing.user_segments</td><td class="num num-right">$280</td><td class="num num-right text-warning">11</td><td class="num num-right">42%</td><td><span class="pill amber">Review</span></td></tr>
+                <tr><td class="mono">finance.tx_log_legacy</td><td class="num num-right">$420</td><td class="num num-right text-danger">2</td><td class="num num-right">8%</td><td><span class="pill red">Disable</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="col-6">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Query Acceleration — Candidate Queries</div></div>
+          <div class="chart-wrap h-lg"><canvas id="chart-qas"></canvas></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ====== REPLICATION ====== -->
+  <section class="section" id="replication">
+    <div class="section-header">
+      <div>
+        <h2>Replication & DR</h2>
+        <p>Cross-region replication lag, cost, and failover history.</p>
+      </div>
+    </div>
+
+    <div class="grid grid-12 mb-3" style="margin-bottom:18px">
+      <div class="col-3"><div class="kpi"><div class="kpi-label">DBs Replicated</div><div class="kpi-value">8</div><div class="kpi-meta"><span class="kpi-trend trend-flat">us-east-1 → us-west-2</span></div></div></div>
+      <div class="col-3"><div class="kpi"><div class="kpi-label">Max Lag (RPO)</div><div class="kpi-value">8<span class="unit">min</span></div><div class="kpi-meta"><span class="kpi-trend trend-good-up">target 15m</span></div></div></div>
+      <div class="col-3"><div class="kpi"><div class="kpi-label">Replication Cost (mo)</div><div class="kpi-value">$8.4<span class="unit">K</span></div><div class="kpi-meta"><span class="kpi-trend trend-up">▲ 4%</span></div></div></div>
+      <div class="col-3"><div class="kpi"><div class="kpi-label">Last Drill</div><div class="kpi-value">23<span class="unit">days ago</span></div><div class="kpi-meta"><span class="kpi-trend trend-flat">next: 7d</span></div></div></div>
+    </div>
+
+    <div class="grid grid-12">
+      <div class="col-7">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Replication Lag by Database</div></div>
+          <div class="chart-wrap h-lg"><canvas id="chart-repl-lag"></canvas></div>
+        </div>
+      </div>
+      <div class="col-5">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Replication Status</div></div>
+          <div class="stat-row"><span class="label mono">ANALYTICS</span><span class="value text-success">✓ 4 min lag</span></div>
+          <div class="stat-row"><span class="label mono">DWH</span><span class="value text-success">✓ 6 min lag</span></div>
+          <div class="stat-row"><span class="label mono">FINANCE</span><span class="value text-success">✓ 2 min lag</span></div>
+          <div class="stat-row"><span class="label mono">MARKETING</span><span class="value text-warning">⚠ 8 min lag</span></div>
+          <div class="stat-row"><span class="label mono">RAW</span><span class="value text-success">✓ 5 min lag</span></div>
+          <div class="stat-row"><span class="label mono">STAGING</span><span class="value text-success">✓ 3 min lag</span></div>
+          <div class="stat-row"><span class="label mono">CONFIG</span><span class="value text-success">✓ 1 min lag</span></div>
+          <div class="stat-row"><span class="label mono">SHARED</span><span class="value text-success">✓ 2 min lag</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ====== LIVE ====== -->
+  <section class="section" id="live">
+    <div class="section-header">
+      <div>
+        <h2><span class="live-dot"></span>Live Operations</h2>
+        <p>Real-time view from INFORMATION_SCHEMA / SHOW. Refreshes every 30 s.</p>
+      </div>
+    </div>
+
+    <div class="grid grid-12 mb-3" style="margin-bottom:18px">
+      <div class="col-3"><div class="kpi"><div class="kpi-label">Running Now</div><div class="kpi-value">42</div><div class="kpi-meta"><span class="kpi-period">queries</span></div></div></div>
+      <div class="col-3"><div class="kpi"><div class="kpi-label">Queued Now</div><div class="kpi-value">8</div><div class="kpi-meta"><span class="kpi-period">WH_BI: 6</span></div></div></div>
+      <div class="col-3"><div class="kpi"><div class="kpi-label">Active Sessions</div><div class="kpi-value">218</div><div class="kpi-meta"><span class="kpi-period">14 users</span></div></div></div>
+      <div class="col-3"><div class="kpi"><div class="kpi-label">Active Locks</div><div class="kpi-value">2</div><div class="kpi-meta"><span class="kpi-period">DML conflict</span></div></div></div>
+    </div>
+
+    <div class="grid grid-12">
+      <div class="col-8">
+        <div class="card">
+          <div class="card-header"><div class="card-title"><span class="live-dot"></span>Currently Running Queries</div></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>QID</th><th>User</th><th>Warehouse</th><th>Elapsed</th><th>State</th><th>Query</th></tr></thead>
+              <tbody>
+                <tr><td class="mono">01b0…</td><td>dbt_runner</td><td>WH_ETL</td><td class="num">04:12</td><td><span class="pill blue">RUNNING</span></td><td><span class="mono truncate">MERGE INTO dwh.fact_orders USING …</span></td></tr>
+                <tr><td class="mono">01b1…</td><td>looker_service</td><td>WH_BI</td><td class="num">00:18</td><td><span class="pill blue">RUNNING</span></td><td><span class="mono truncate">SELECT date, sum(rev) FROM …</span></td></tr>
+                <tr><td class="mono">01b2…</td><td>looker_service</td><td>WH_BI</td><td class="num">00:42</td><td><span class="pill amber">QUEUED</span></td><td><span class="mono truncate">SELECT user_id, count(*) FROM …</span></td></tr>
+                <tr><td class="mono">01b3…</td><td>sarah.chen</td><td>WH_DATA_SCIENCE</td><td class="num">02:08</td><td><span class="pill blue">RUNNING</span></td><td><span class="mono truncate">SELECT * FROM analytics.user_…</span></td></tr>
+                <tr><td class="mono">01b4…</td><td>airflow_etl</td><td>WH_ETL</td><td class="num">12:46</td><td><span class="pill blue">RUNNING</span></td><td><span class="mono truncate">CREATE OR REPLACE TABLE staging.…</span></td></tr>
+                <tr><td class="mono">01b5…</td><td>looker_service</td><td>WH_BI</td><td class="num">00:38</td><td><span class="pill amber">QUEUED</span></td><td><span class="mono truncate">SELECT product, sum(amount) FROM …</span></td></tr>
+                <tr><td class="mono">01b6…</td><td>john.smith</td><td>WH_AD_HOC</td><td class="num">00:08</td><td><span class="pill blue">RUNNING</span></td><td><span class="mono truncate">DESCRIBE TABLE dwh.dim_customer</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="col-4">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Warehouse State</div></div>
+          <div class="wh-grid">
+            <div class="wh-tile">
+              <div class="wh-tile-head"><span class="wh-tile-name">WH_ETL</span><span class="sev sev-ok">STARTED</span></div>
+              <div class="wh-tile-stats">
+                <div class="wh-tile-stat"><div class="lbl">Running</div><div class="val">8</div></div>
+                <div class="wh-tile-stat"><div class="lbl">Queued</div><div class="val">0</div></div>
+                <div class="wh-tile-stat"><div class="lbl">Size</div><div class="val">XL</div></div>
+              </div>
+            </div>
+            <div class="wh-tile">
+              <div class="wh-tile-head"><span class="wh-tile-name">WH_BI</span><span class="sev sev-p2">STARTED</span></div>
+              <div class="wh-tile-stats">
+                <div class="wh-tile-stat"><div class="lbl">Running</div><div class="val">14</div></div>
+                <div class="wh-tile-stat"><div class="lbl">Queued</div><div class="val text-warning">6</div></div>
+                <div class="wh-tile-stat"><div class="lbl">Size</div><div class="val">L×2</div></div>
+              </div>
+            </div>
+            <div class="wh-tile">
+              <div class="wh-tile-head"><span class="wh-tile-name">WH_ANALYTICS</span><span class="sev sev-ok">STARTED</span></div>
+              <div class="wh-tile-stats">
+                <div class="wh-tile-stat"><div class="lbl">Running</div><div class="val">12</div></div>
+                <div class="wh-tile-stat"><div class="lbl">Queued</div><div class="val">2</div></div>
+                <div class="wh-tile-stat"><div class="lbl">Size</div><div class="val">L×3</div></div>
+              </div>
+            </div>
+            <div class="wh-tile">
+              <div class="wh-tile-head"><span class="wh-tile-name">WH_DATA_SCI</span><span class="sev sev-ok">STARTED</span></div>
+              <div class="wh-tile-stats">
+                <div class="wh-tile-stat"><div class="lbl">Running</div><div class="val">3</div></div>
+                <div class="wh-tile-stat"><div class="lbl">Queued</div><div class="val">0</div></div>
+                <div class="wh-tile-stat"><div class="lbl">Size</div><div class="val">XL</div></div>
+              </div>
+            </div>
+            <div class="wh-tile">
+              <div class="wh-tile-head"><span class="wh-tile-name">WH_AD_HOC</span><span class="sev sev-ok">STARTED</span></div>
+              <div class="wh-tile-stats">
+                <div class="wh-tile-stat"><div class="lbl">Running</div><div class="val">2</div></div>
+                <div class="wh-tile-stat"><div class="lbl">Queued</div><div class="val">0</div></div>
+                <div class="wh-tile-stat"><div class="lbl">Size</div><div class="val">M</div></div>
+              </div>
+            </div>
+            <div class="wh-tile">
+              <div class="wh-tile-head"><span class="wh-tile-name">WH_LOAD</span><span style="color:var(--text-tertiary);font-size:10px">SUSPENDED</span></div>
+              <div class="wh-tile-stats">
+                <div class="wh-tile-stat"><div class="lbl">Running</div><div class="val">—</div></div>
+                <div class="wh-tile-stat"><div class="lbl">Queued</div><div class="val">—</div></div>
+                <div class="wh-tile-stat"><div class="lbl">Size</div><div class="val">S</div></div>
+              </div>
+            </div>
+            <div class="wh-tile">
+              <div class="wh-tile-head"><span class="wh-tile-name">WH_REPORTING</span><span class="sev sev-ok">STARTED</span></div>
+              <div class="wh-tile-stats">
+                <div class="wh-tile-stat"><div class="lbl">Running</div><div class="val">3</div></div>
+                <div class="wh-tile-stat"><div class="lbl">Queued</div><div class="val">0</div></div>
+                <div class="wh-tile-stat"><div class="lbl">Size</div><div class="val">M</div></div>
+              </div>
+            </div>
+            <div class="wh-tile">
+              <div class="wh-tile-head"><span class="wh-tile-name">WH_MONITORING</span><span style="color:var(--text-tertiary);font-size:10px">SUSPENDED</span></div>
+              <div class="wh-tile-stats">
+                <div class="wh-tile-stat"><div class="lbl">Running</div><div class="val">—</div></div>
+                <div class="wh-tile-stat"><div class="lbl">Queued</div><div class="val">—</div></div>
+                <div class="wh-tile-stat"><div class="lbl">Size</div><div class="val">XS</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-12 mt-3">
+      <div class="col-6">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Active Locks</div></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Resource</th><th>Mode</th><th>Holder</th><th>Wait Time</th><th>Blocked</th></tr></thead>
+              <tbody>
+                <tr><td class="mono">dwh.fact_orders</td><td><span class="pill amber">UPDATE</span></td><td>airflow_etl</td><td class="num">00:42</td><td class="num">2 sessions</td></tr>
+                <tr><td class="mono">finance.audit_log</td><td><span class="pill blue">DELETE</span></td><td>cleanup_job</td><td class="num">00:08</td><td class="num">0 sessions</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="col-6">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Long-Idle Sessions ( &gt; 60 min )</div></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>User</th><th>Client</th><th>Idle</th><th>Last Query</th></tr></thead>
+              <tbody>
+                <tr><td>tableau_svc</td><td>ODBC</td><td class="num">2h 14m</td><td>SHOW WAREHOUSES</td></tr>
+                <tr><td>looker_service</td><td>JDBC</td><td class="num">1h 42m</td><td>DESC TABLE …</td></tr>
+                <tr><td>looker_service</td><td>JDBC</td><td class="num">1h 38m</td><td>DESC TABLE …</td></tr>
+                <tr><td>jupyter_svc</td><td>Python</td><td class="num">1h 12m</td><td>SELECT 1</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+// ============ Tab switching ============
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById(tab.dataset.tab).classList.add('active');
+    setTimeout(initChartsForTab, 50);
+  });
+});
+
+// ============ Chart defaults ============
+Chart.defaults.color = '#94a0b8';
+Chart.defaults.font.family = "'Inter', sans-serif";
+Chart.defaults.font.size = 11;
+Chart.defaults.borderColor = 'rgba(255,255,255,0.06)';
+Chart.defaults.plugins.legend.labels.boxWidth = 8;
+Chart.defaults.plugins.legend.labels.boxHeight = 8;
+Chart.defaults.plugins.legend.labels.usePointStyle = true;
+Chart.defaults.plugins.legend.labels.padding = 12;
+
+const GRID = { color: 'rgba(255,255,255,0.04)', drawBorder: false };
+const AXIS_X = { grid: { display: false }, ticks: { color: '#5b6478' } };
+const AXIS_Y = { grid: GRID, ticks: { color: '#5b6478' } };
+
+const PAL = {
+  blue: '#29B5E8',
+  purple: '#8B7FF7',
+  pink: '#f471b5',
+  green: '#10b981',
+  amber: '#f59e0b',
+  red: '#ef4444',
+  info: '#3b82f6',
+  faint: 'rgba(148,160,184,0.4)'
+};
+
+function gradient(ctx, area, color1, color2) {
+  const g = ctx.createLinearGradient(0, area.top, 0, area.bottom);
+  g.addColorStop(0, color1);
+  g.addColorStop(1, color2);
+  return g;
+}
+
+function days(n) {
+  const arr = [];
+  const today = new Date('2026-05-17');
+  for (let i = n - 1; i >= 0; i--) {
+    const d = new Date(today); d.setDate(d.getDate() - i);
+    arr.push(d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }));
+  }
+  return arr;
+}
+
+function rand(min, max) { return Math.floor(Math.random() * (max - min) + min); }
+
+// ============ Sparklines ============
+function sparkline(canvasId, data, color, withFill = true) {
+  const el = document.getElementById(canvasId);
+  if (!el || el.dataset.init) return;
+  el.dataset.init = '1';
+  new Chart(el, {
+    type: 'line',
+    data: {
+      labels: data.map((_, i) => i),
+      datasets: [{
+        data,
+        borderColor: color,
+        backgroundColor: withFill ? ctx => {
+          const c = ctx.chart;
+          if (!c.chartArea) return color + '20';
+          return gradient(c.ctx, c.chartArea, color + '60', color + '00');
+        } : 'transparent',
+        borderWidth: 1.6,
+        fill: withFill,
+        tension: 0.4,
+        pointRadius: 0
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { enabled: false } },
+      scales: { x: { display: false }, y: { display: false } }
+    }
+  });
+}
+
+// ============ Overview charts ============
+const initialized = new Set();
+function initChartsForTab() {
+  const active = document.querySelector('.section.active').id;
+  if (initialized.has(active)) return;
+  initialized.add(active);
+
+  if (active === 'overview') {
+    sparkline('sp-cost', [60,62,65,63,68,72,70,76,80,78,82,86,84,88], PAL.red);
+    sparkline('sp-eff', [4.2,4.1,4.0,3.9,3.95,3.8,3.7,3.6,3.55,3.5,3.48,3.45,3.43,3.42], PAL.green);
+    sparkline('sp-users', [320,325,330,328,335,340,338,342,344,341,343,345,346,347], PAL.blue);
+    sparkline('sp-success', [99.6,99.5,99.55,99.4,99.45,99.5,99.4,99.35,99.3,99.32,99.34,99.33,99.34,99.34], PAL.amber);
+    sparkline('sp-p95', [3.2,3.4,3.6,3.5,3.8,3.7,3.9,4.0,4.1,4.0,4.1,4.2,4.2,4.2], PAL.red);
+    sparkline('sp-storage', [412,415,418,420,421,423,424,425,426,426,427,427,428,428], PAL.purple);
+    sparkline('sp-queue', [4.1,3.9,3.8,3.6,3.5,3.4,3.2,3.0,2.9,2.8,2.8,2.7,2.7,2.7], PAL.green);
+    sparkline('sp-cs', [9.4,9.2,9.0,8.8,8.6,8.4,8.2,8.0,7.9,7.8,7.8,7.8,7.8,7.8], PAL.green);
+
+    // Cost trend
+    const labels = days(30);
+    new Chart('chart-cost-trend', {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [
+          {
+            label: 'Actual', data: [2800,2950,3100,3050,3200,3400,3500,3300,3450,3600,3550,3700,3800,3950,4100,4050,4200,4350,4400,4250,4400,4550,4600,4500,4650,4800,4900,4750,4900,5050],
+            borderColor: PAL.blue,
+            backgroundColor: ctx => { const c = ctx.chart; return c.chartArea ? gradient(c.ctx, c.chartArea, '#29B5E840', '#29B5E800') : ''; },
+            borderWidth: 2, fill: true, tension: 0.35, pointRadius: 0
+          },
+          {
+            label: 'Forecast', data: Array(30).fill(null).map((_,i) => i < 20 ? null : 4500 + i*80),
+            borderColor: PAL.purple, borderWidth: 2, borderDash: [4,4], fill: false, tension: 0.35, pointRadius: 0
+          },
+          {
+            label: 'Budget', data: Array(30).fill(4800),
+            borderColor: PAL.amber, borderWidth: 1.5, borderDash: [2,4], fill: false, pointRadius: 0
+          }
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: AXIS_X, y: { ...AXIS_Y, ticks: { color: '#5b6478', callback: v => '$' + (v/1000).toFixed(0) + 'K' } } } }
+    });
+
+    new Chart('chart-service-mix', {
+      type: 'doughnut',
+      data: {
+        labels: ['Warehouse Compute','Cloud Services','Storage','Serverless','Replication','Data Transfer'],
+        datasets: [{ data: [62,8,12,11,4,3], backgroundColor: [PAL.blue, PAL.purple, PAL.green, PAL.amber, PAL.pink, PAL.info], borderWidth: 0 }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, cutout: '65%', plugins: { legend: { position: 'right' } } }
+    });
+
+    new Chart('chart-top-wh', {
+      type: 'bar',
+      data: {
+        labels: ['WH_ANALYTICS','WH_ETL','WH_BI','WH_DATA_SCI','WH_AD_HOC','WH_LOAD','WH_REPORTING'],
+        datasets: [{ data: [78420,62100,42800,28600,18400,9800,8200], backgroundColor: PAL.blue, borderRadius: 5, barThickness: 18 }]
+      },
+      options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ...AXIS_X, grid: GRID, ticks: { color: '#5b6478', callback: v => '$' + (v/1000) + 'K' } }, y: AXIS_X } }
+    });
+  }
+
+  if (active === 'cost') {
+    const labels30 = days(30);
+    const wh = ['WH_ANALYTICS','WH_ETL','WH_BI','WH_DATA_SCI','WH_AD_HOC'];
+    const colors = [PAL.blue, PAL.purple, PAL.green, PAL.amber, PAL.pink];
+    new Chart('chart-cost-stacked', {
+      type: 'bar',
+      data: {
+        labels: labels30,
+        datasets: wh.map((w,i) => ({
+          label: w,
+          data: labels30.map(() => rand(400, 1400)),
+          backgroundColor: colors[i], borderRadius: 3, stack: 's'
+        }))
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { x: { ...AXIS_X, stacked: true }, y: { ...AXIS_Y, stacked: true, ticks: { color: '#5b6478', callback: v => '$' + (v/1000) + 'K' } } } }
+    });
+
+    new Chart('chart-service-donut', {
+      type: 'doughnut',
+      data: {
+        labels: ['Warehouse','Cloud Services','Storage','Snowpipe','Auto-Cluster','MV Refresh','Search Opt','Replication'],
+        datasets: [{ data: [62,8,12,4,3,2,2,3], backgroundColor: [PAL.blue, PAL.purple, PAL.green, PAL.amber, PAL.pink, PAL.info, '#ec4899', '#6366f1'], borderWidth: 0 }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, cutout: '60%', plugins: { legend: { position: 'right', labels: { font: { size: 10 } } } } }
+    });
+
+    new Chart('chart-serverless', {
+      type: 'line',
+      data: {
+        labels: days(14),
+        datasets: [
+          { label: 'Snowpipe', data: Array(14).fill().map(() => rand(80,140)), borderColor: PAL.amber, backgroundColor: 'transparent', borderWidth: 2, tension: 0.3, pointRadius: 0 },
+          { label: 'Auto-Cluster', data: Array(14).fill().map(() => rand(140,220)), borderColor: PAL.pink, backgroundColor: 'transparent', borderWidth: 2, tension: 0.3, pointRadius: 0 },
+          { label: 'MV Refresh', data: Array(14).fill().map(() => rand(40,80)), borderColor: PAL.info, backgroundColor: 'transparent', borderWidth: 2, tension: 0.3, pointRadius: 0 },
+          { label: 'Search Opt', data: Array(14).fill().map(() => rand(60,110)), borderColor: PAL.purple, backgroundColor: 'transparent', borderWidth: 2, tension: 0.3, pointRadius: 0 },
+          { label: 'Replication', data: Array(14).fill().map(() => rand(220,280)), borderColor: PAL.blue, backgroundColor: 'transparent', borderWidth: 2, tension: 0.3, pointRadius: 0 }
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { x: AXIS_X, y: { ...AXIS_Y, ticks: { color: '#5b6478', callback: v => '$' + v } } } }
+    });
+
+    new Chart('chart-egress', {
+      type: 'bar',
+      data: {
+        labels: ['us-east-1\n→ us-west-2', 'us-east-1\n→ eu-west-1', 'AWS → GCP\n(share)', 'AWS → Azure\n(share)'],
+        datasets: [{ data: [840, 410, 220, 80], backgroundColor: [PAL.blue, PAL.purple, PAL.pink, PAL.amber], borderRadius: 5 }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: AXIS_X, y: { ...AXIS_Y, ticks: { color: '#5b6478', callback: v => '$' + v } } } }
+    });
+  }
+
+  if (active === 'warehouse') {
+    const hrs = Array.from({length:24}, (_,i) => `${String(i).padStart(2,'0')}:00`);
+    new Chart('chart-wh-load', {
+      type: 'bar',
+      data: {
+        labels: hrs,
+        datasets: [
+          { label: 'Running', data: hrs.map(() => rand(40,90)/100), backgroundColor: PAL.green, stack: 's' },
+          { label: 'Queued (overload)', data: hrs.map(() => rand(0,30)/100), backgroundColor: PAL.amber, stack: 's' },
+          { label: 'Queued (provision)', data: hrs.map(() => rand(0,10)/100), backgroundColor: PAL.pink, stack: 's' },
+          { label: 'Blocked', data: hrs.map(() => rand(0,4)/100), backgroundColor: PAL.red, stack: 's' }
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { x: { ...AXIS_X, stacked: true }, y: { ...AXIS_Y, stacked: true } } }
+    });
+
+    new Chart('chart-queue-p95', {
+      type: 'bar',
+      data: {
+        labels: ['WH_ETL','WH_BI','WH_ANALYTICS','WH_DATA_SCI','WH_AD_HOC','WH_LOAD','WH_REPORTING'],
+        datasets: [{ data: [68, 42, 8, 0, 0, 0, 0], backgroundColor: ctx => {
+          const v = ctx.parsed.y || ctx.raw;
+          if (v > 30) return PAL.red;
+          if (v > 5) return PAL.amber;
+          return PAL.green;
+        }, borderRadius: 5 }]
+      },
+      options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ...AXIS_X, grid: GRID, ticks: { color: '#5b6478', callback: v => v + 's' } }, y: AXIS_X } }
+    });
+
+    new Chart('chart-cache', {
+      type: 'line',
+      data: {
+        labels: days(14),
+        datasets: [
+          { label: 'WH_BI', data: [48,52,55,51,54,58,56,53,55,58,60,57,55,51], borderColor: PAL.blue, tension: 0.4, pointRadius: 0, borderWidth: 2 },
+          { label: 'WH_ANALYTICS', data: [62,65,63,68,71,69,66,68,70,72,71,68,66,61], borderColor: PAL.purple, tension: 0.4, pointRadius: 0, borderWidth: 2 },
+          { label: 'WH_ETL', data: [8,9,10,8,12,11,10,9,8,7,8,9,9,8], borderColor: PAL.amber, tension: 0.4, pointRadius: 0, borderWidth: 2 }
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { x: AXIS_X, y: { ...AXIS_Y, ticks: { color: '#5b6478', callback: v => v + '%' }, max: 100 } } }
+    });
+
+    new Chart('chart-mc-events', {
+      type: 'bar',
+      data: {
+        labels: days(7),
+        datasets: [
+          { label: 'Scale Out', data: [4,6,8,5,7,10,9], backgroundColor: PAL.blue, borderRadius: 4 },
+          { label: 'Scale In', data: [3,5,7,4,6,8,8], backgroundColor: PAL.purple, borderRadius: 4 }
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { x: AXIS_X, y: AXIS_Y } }
+    });
+  }
+
+  if (active === 'query') {
+    new Chart('chart-fail-rate', {
+      type: 'line',
+      data: {
+        labels: days(7),
+        datasets: [{
+          label: 'Failed %', data: [0.42,0.51,0.48,0.62,0.71,0.68,0.66],
+          borderColor: PAL.red,
+          backgroundColor: ctx => { const c = ctx.chart; return c.chartArea ? gradient(c.ctx, c.chartArea, '#ef444460', '#ef444400') : ''; },
+          fill: true, tension: 0.4, pointRadius: 3, pointBackgroundColor: PAL.red, borderWidth: 2
+        }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: AXIS_X, y: { ...AXIS_Y, ticks: { color: '#5b6478', callback: v => v + '%' } } } }
+    });
+
+    new Chart('chart-pruning', {
+      type: 'bar',
+      data: {
+        labels: ['0-10%','10-25%','25-50%','50-75%','75-90%','90-100%'],
+        datasets: [{ data: [4217, 8200, 18400, 32100, 142800, 412800], backgroundColor: ['#ef4444','#f59e0b','#fbbf24','#a3e635','#10b981','#059669'], borderRadius: 5 }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: AXIS_X, y: { ...AXIS_Y, ticks: { color: '#5b6478', callback: v => (v/1000) + 'K' } } } }
+    });
+  }
+
+  if (active === 'storage') {
+    new Chart('chart-storage-mix', {
+      type: 'bar',
+      data: {
+        labels: ['events_clickstream','fact_transactions','user_session_facts','daily_loads','audit_log','events_raw_v3','user_360','tx_history'],
+        datasets: [
+          { label: 'Active', data: [42.1, 28.4, 18.6, 12.4, 8.2, 6.8, 5.4, 4.8], backgroundColor: PAL.blue, stack: 's' },
+          { label: 'Time Travel', data: [8.2, 2.1, 1.4, 8.4, 0.4, 0.8, 0.6, 0.4], backgroundColor: PAL.purple, stack: 's' },
+          { label: 'Fail-Safe', data: [12.4, 3.8, 2.2, 9.8, 0.6, 1.2, 0.8, 0.6], backgroundColor: PAL.red, stack: 's' }
+        ]
+      },
+      options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { x: { ...AXIS_X, stacked: true, grid: GRID, ticks: { color: '#5b6478', callback: v => v + ' TB' } }, y: { ...AXIS_X, stacked: true } } }
+    });
+  }
+
+  if (active === 'pipeline') {
+    const hrs = Array.from({length:24}, (_,i) => `${String(i).padStart(2,'0')}:00`);
+    new Chart('chart-pipe', {
+      type: 'line',
+      data: {
+        labels: hrs,
+        datasets: [
+          { label: 'Throughput (MB/s)', data: hrs.map(() => rand(80, 220)), borderColor: PAL.blue, backgroundColor: ctx => { const c = ctx.chart; return c.chartArea ? gradient(c.ctx, c.chartArea, '#29B5E830', '#29B5E800') : ''; }, fill: true, tension: 0.4, pointRadius: 0, borderWidth: 2, yAxisID: 'y' },
+          { label: 'Lag p95 (s)', data: hrs.map(() => rand(8, 22)), borderColor: PAL.amber, backgroundColor: 'transparent', tension: 0.4, pointRadius: 0, borderWidth: 2, yAxisID: 'y1' }
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { x: AXIS_X, y: { ...AXIS_Y, position: 'left' }, y1: { ...AXIS_Y, position: 'right', grid: { display: false }, ticks: { color: '#5b6478', callback: v => v + 's' } } } }
+    });
+
+    new Chart('chart-dt', {
+      type: 'bar',
+      data: {
+        labels: ['dt_user_360','dt_orders_summary','dt_inventory_state','dt_campaign_perf','dt_finance_kpi','dt_product_catalog'],
+        datasets: [
+          { label: 'Target Lag (min)', data: [60, 15, 30, 60, 1440, 120], backgroundColor: PAL.faint, borderRadius: 4 },
+          { label: 'Actual Lag (min)', data: [42, 18, 22, 84, 1320, 92], backgroundColor: PAL.blue, borderRadius: 4 }
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { x: AXIS_X, y: { ...AXIS_Y, ticks: { color: '#5b6478', callback: v => v + 'm' } } } }
+    });
+  }
+
+  if (active === 'users') {
+    new Chart('chart-users-trend', {
+      type: 'line',
+      data: {
+        labels: days(90),
+        datasets: [
+          { label: 'DAU', data: Array(90).fill().map((_,i) => 280 + i*0.8 + rand(-20,20)), borderColor: PAL.blue, backgroundColor: ctx => { const c = ctx.chart; return c.chartArea ? gradient(c.ctx, c.chartArea, '#29B5E830', '#29B5E800') : ''; }, fill: true, tension: 0.3, pointRadius: 0, borderWidth: 2 },
+          { label: 'WAU', data: Array(90).fill().map((_,i) => 720 + i*1.2 + rand(-30,30)), borderColor: PAL.purple, backgroundColor: 'transparent', tension: 0.3, pointRadius: 0, borderWidth: 2 },
+          { label: 'MAU', data: Array(90).fill().map((_,i) => 1280 + i*1.6 + rand(-30,30)), borderColor: PAL.pink, backgroundColor: 'transparent', tension: 0.3, pointRadius: 0, borderWidth: 2 }
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { x: { ...AXIS_X, ticks: { ...AXIS_X.ticks, maxTicksLimit: 10 } }, y: AXIS_Y } }
+    });
+
+    new Chart('chart-svc-human', {
+      type: 'doughnut',
+      data: {
+        labels: ['Service accounts','Human users'],
+        datasets: [
+          { data: [82, 18], backgroundColor: [PAL.purple, PAL.blue], borderWidth: 0, label: 'Credits' }
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false, cutout: '65%', plugins: { legend: { position: 'bottom' } } }
+    });
+
+    new Chart('chart-geo', {
+      type: 'bar',
+      data: {
+        labels: ['United States','India','United Kingdom','Germany','Canada','Singapore','Other'],
+        datasets: [
+          { label: 'Successful', data: [12400, 4820, 2140, 1240, 840, 410, 280], backgroundColor: PAL.blue, stack: 's', borderRadius: 4 },
+          { label: 'Failed', data: [18, 12, 4, 2, 1, 4, 1], backgroundColor: PAL.red, stack: 's', borderRadius: 4 }
+        ]
+      },
+      options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { x: { ...AXIS_X, stacked: true, grid: GRID }, y: { ...AXIS_X, stacked: true } } }
+    });
+  }
+
+  if (active === 'security') {
+    new Chart('chart-priv', {
+      type: 'bar',
+      data: {
+        labels: days(30),
+        datasets: [
+          { label: 'ACCOUNTADMIN', data: Array(30).fill().map(() => rand(0,3)), backgroundColor: PAL.red, borderRadius: 3 },
+          { label: 'SECURITYADMIN', data: Array(30).fill().map(() => rand(0,2)), backgroundColor: PAL.amber, borderRadius: 3 },
+          { label: 'SYSADMIN', data: Array(30).fill().map(() => rand(2,8)), backgroundColor: PAL.blue, borderRadius: 3 }
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { x: { ...AXIS_X, stacked: true, ticks: { ...AXIS_X.ticks, maxTicksLimit: 10 } }, y: { ...AXIS_Y, stacked: true } } }
+    });
+  }
+
+  if (active === 'optimization') {
+    new Chart('chart-cluster-roi', {
+      type: 'scatter',
+      data: {
+        datasets: [{
+          label: 'Tables',
+          data: [
+            { x: 142, y: 38, r: 18, label: 'events_clickstream' },
+            { x: 82, y: 72, r: 12, label: 'fact_transactions' },
+            { x: 64, y: 84, r: 10, label: 'user_events' },
+            { x: 38, y: 18, r: 8, label: 'legacy_table_a' },
+            { x: 28, y: 22, r: 7, label: 'legacy_table_b' },
+            { x: 22, y: 91, r: 6, label: 'dim_product' },
+            { x: 18, y: 88, r: 5, label: 'fact_inventory' }
+          ],
+          backgroundColor: ctx => {
+            const d = ctx.raw;
+            if (!d) return PAL.blue;
+            return d.y > 70 ? PAL.green + '99' : d.y > 40 ? PAL.amber + '99' : PAL.red + '99';
+          }
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: { callbacks: { label: ctx => `${ctx.raw.label}: $${ctx.raw.x}/mo, ${ctx.raw.y}% pruning gain` } }
+        },
+        scales: {
+          x: { ...AXIS_Y, title: { display: true, text: 'Auto-Cluster Cost ($/mo)', color: '#5b6478' } },
+          y: { ...AXIS_Y, title: { display: true, text: 'Pruning Improvement (%)', color: '#5b6478' }, max: 100 }
+        }
+      }
+    });
+
+    new Chart('chart-qas', {
+      type: 'bar',
+      data: {
+        labels: ['Query Pattern A','Pattern B','Pattern C','Pattern D','Pattern E','Pattern F'],
+        datasets: [
+          { label: 'Current Avg (s)', data: [42, 38, 28, 22, 18, 14], backgroundColor: PAL.faint, borderRadius: 4 },
+          { label: 'Predicted w/ QAS (s)', data: [12, 14, 9, 8, 6, 5], backgroundColor: PAL.green, borderRadius: 4 }
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { x: AXIS_X, y: { ...AXIS_Y, ticks: { color: '#5b6478', callback: v => v + 's' } } } }
+    });
+  }
+
+  if (active === 'replication') {
+    new Chart('chart-repl-lag', {
+      type: 'line',
+      data: {
+        labels: days(7),
+        datasets: [
+          { label: 'ANALYTICS', data: [3,4,4,5,4,5,4], borderColor: PAL.blue, tension: 0.4, pointRadius: 0, borderWidth: 2 },
+          { label: 'DWH', data: [5,6,6,7,6,7,6], borderColor: PAL.purple, tension: 0.4, pointRadius: 0, borderWidth: 2 },
+          { label: 'MARKETING', data: [6,7,9,8,11,8,8], borderColor: PAL.amber, tension: 0.4, pointRadius: 0, borderWidth: 2 },
+          { label: 'FINANCE', data: [2,2,3,2,3,2,2], borderColor: PAL.green, tension: 0.4, pointRadius: 0, borderWidth: 2 },
+          { label: 'RAW', data: [4,4,5,5,6,5,5], borderColor: PAL.pink, tension: 0.4, pointRadius: 0, borderWidth: 2 }
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { x: AXIS_X, y: { ...AXIS_Y, ticks: { color: '#5b6478', callback: v => v + 'min' } } } }
+    });
+  }
+}
+
+// init default tab
+initChartsForTab();
+</script>
+
+</body>
+</html>
